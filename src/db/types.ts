@@ -1,0 +1,75 @@
+export type TrackType = 'faculdade' | 'concurso'
+export type TopicStatus = 'todo' | 'doing' | 'done'
+export type DeadlineKind = 'prova' | 'trabalho' | 'entrega' | 'simulado'
+export type SessionType = 'pomodoro' | 'livre'
+
+/** Datas no formato ISO: 'YYYY-MM-DD' para dias, ISO completo para instantes. Horários em 'HH:mm'. */
+
+export interface Track {
+  id: string
+  name: string
+  type: TrackType
+  color: string
+  examDate?: string
+}
+
+export interface Subject {
+  id: string
+  trackId: string
+  name: string
+  color: string
+  weeklyGoalMinutes: number
+  archived: boolean
+}
+
+export interface Topic {
+  id: string
+  subjectId: string
+  title: string
+  status: TopicStatus
+  order: number
+  completedAt?: string
+}
+
+export interface Deadline {
+  id: string
+  subjectId: string
+  kind: DeadlineKind
+  title: string
+  date: string
+  done: boolean
+}
+
+export interface ScheduleBlock {
+  id: string
+  subjectId: string
+  topicId?: string
+  date: string
+  start: string
+  end: string
+}
+
+export interface StudySession {
+  id: string
+  subjectId: string
+  topicId?: string
+  startedAt: string
+  durationMinutes: number
+  type: SessionType
+}
+
+export interface QuestionLog {
+  id: string
+  subjectId: string
+  topicId?: string
+  date: string
+  total: number
+  correct: number
+}
+
+export interface Review {
+  id: string
+  topicId: string
+  dueDate: string
+  doneAt?: string
+}

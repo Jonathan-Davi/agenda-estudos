@@ -1,0 +1,36 @@
+import { fileURLToPath, URL } from 'node:url'
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+export default defineConfig({
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'prompt',
+      includeAssets: ['favicon.svg'],
+      pwaAssets: { config: true },
+      manifest: {
+        name: 'Agenda de Estudos',
+        short_name: 'Estudos',
+        description: 'Organize seus estudos de faculdade e concurso',
+        lang: 'pt-BR',
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#14161B',
+        theme_color: '#14161B',
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // Os subconjuntos de fonte para outros alfabetos nunca são baixados em pt-BR; não vale a pena guardá-los offline.
+        globIgnores: ['**/*{cyrillic,greek,vietnamese}*.woff2'],
+      },
+      devOptions: { enabled: true },
+    }),
+  ],
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
+})

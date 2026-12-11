@@ -143,7 +143,7 @@ function SessionHistory({ sessions }: { sessions: StudySession[] }) {
     <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
       {sessions.map((s) => (
         <li key={s.id} className="flex items-center gap-3 rounded-xl bg-surface-2 px-3.5 py-3 text-sm">
-          <span className="flex-1 text-text-2">{format(new Date(s.startedAt), "EEE, d MMM 'às' HH:mm", { locale: ptBR })}</span>
+          <span className="flex-1 text-text-2">{format(new Date(s.startedAt), "EEEEEE, d MMM 'às' HH:mm", { locale: ptBR })}</span>
           <span className="text-xs text-muted">{s.type === 'pomodoro' ? 'Pomodoro' : 'Livre'}</span>
           <span className="w-14 text-right font-semibold tabular-nums">{formatMinutes(s.durationMinutes)}</span>
         </li>

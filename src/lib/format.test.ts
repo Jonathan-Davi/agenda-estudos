@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDaysUntil, formatMinutes, percent } from './format'
+import { formatDaysUntil, formatMinutes, formatShortDate, percent } from './format'
 import { isoDaysFromToday } from './dates'
 
 describe('formatMinutes', () => {
@@ -20,6 +20,10 @@ describe('formatDaysUntil', () => {
     [5, 'em 5 dias'],
     [-3, 'há 3 dias'],
   ])('%i dias → %s', (days, text) => expect(formatDaysUntil(isoDaysFromToday(days))).toBe(text))
+})
+
+describe('formatShortDate', () => {
+  it('usa o dia da semana abreviado', () => expect(formatShortDate('2026-12-13')).toBe('dom, 13 dez'))
 })
 
 describe('percent', () => {

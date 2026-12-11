@@ -23,7 +23,7 @@ export function formatDaysUntil(iso: string) {
   return d > 0 ? `em ${d} dias` : `há ${-d} dias`
 }
 
-/** 'YYYY-MM-DD' → "sex, 12 dez". */
-export const formatShortDate = (iso: string) => format(parseISODate(iso), 'EEE, d MMM', { locale: ptBR })
+/** 'YYYY-MM-DD' → "sex, 12 dez". (No pt-BR do date-fns, o dia curto é 'EEEEEE'; 'EEE' sai por extenso.) */
+export const formatShortDate = (iso: string) => format(parseISODate(iso), 'EEEEEE, d MMM', { locale: ptBR })
 
 export const percent = (part: number, total: number) => (total === 0 ? 0 : Math.round((part / total) * 100))

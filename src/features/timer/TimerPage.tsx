@@ -6,7 +6,8 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
 import { Field, Select } from '@/components/ui/Field'
 import { buttonClass } from '@/components/ui/Button'
-import { useSessions, useSubjects, useTopics, useTracks } from '@/db/hooks'
+import { useSessions, useSubjects, useTopics } from '@/db/hooks'
+import { SubjectSelect } from '@/features/subjects/SubjectSelect'
 import { formatMinutes } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { useTimerStore } from '@/stores/timerStore'
@@ -22,7 +23,6 @@ export function TimerPage() {
   const running = isRunning(timer)
   const now = useNow(running)
 
-  const tracks = useTracks()
   const subjects = useSubjects()
   const subject = subjects?.find((s) => s.id === store.subjectId)
   const topics = useTopics(subject?.id)
@@ -82,25 +82,12 @@ export function TimerPage() {
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Matéria">
           {(id) => (
-            <Select
+            <SubjectSelect
               id={id}
               value={subject?.id ?? ''}
               disabled={!idle}
-              onChange={(e) => store.setSubject(e.target.value || null)}
-            >
-              <option value="">Escolha a matéria</option>
-              {tracks?.map((t) => (
-                <optgroup key={t.id} label={t.name}>
-                  {subjects
-                    ?.filter((s) => s.trackId === t.id)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </Select>
+              onChange={(v) => store.setSubject(v || null)}
+            />
           )}
         </Field>
         <Field label="Tópico (opcional)">

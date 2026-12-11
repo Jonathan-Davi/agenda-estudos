@@ -53,6 +53,15 @@ export const useTopics = (subjectId: string | undefined) =>
     [subjectId],
   )
 
+/** Tópicos por id (para mostrar títulos em blocos e sessões). */
+export const useTopicsByIds = (ids: string[]) => {
+  const key = [...new Set(ids)].sort().join(',')
+  return useLiveQuery(async () => {
+    const list = key ? await db.topics.bulkGet(key.split(',')) : []
+    return new Map(list.filter((t) => t !== undefined).map((t) => [t.id, t]))
+  }, [key])
+}
+
 /** Prazos entre duas datas 'YYYY-MM-DD' (inclusive), em ordem de data. */
 export const useDeadlines = (from: string, to: string) =>
   useLiveQuery(() => db.deadlines.where('date').between(from, to, true, true).sortBy('date'), [from, to])
@@ -62,6 +71,16 @@ export const useBlocks = (date: string) =>
   useLiveQuery(async () => (await db.blocks.where('date').equals(date).toArray()).sort((a, b) => a.start.localeCompare(b.start)), [
     date,
   ])
+
+/** Blocos entre duas datas 'YYYY-MM-DD' (inclusive), ordenados por dia e horário. */
+export const useBlocksBetween = (from: string, to: string) =>
+  useLiveQuery(
+    async () =>
+      (await db.blocks.where('date').between(from, to, true, true).toArray()).sort(
+        (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start),
+      ),
+    [from, to],
+  )
 
 /** Sessões que começaram entre dois instantes ISO (inclusive no início, exclusivo no fim). */
 export const useSessions = (fromISO: string, toISO: string) =>

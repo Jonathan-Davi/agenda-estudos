@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './schema'
 import { clearAllData, seedExampleData } from './seed'
 import {
+  blockMinutes,
+  createBlock,
+  overlapping,
+  updateBlock,
   createSubject,
   createTopic,
   createTrack,
@@ -119,6 +123,35 @@ describe('exclusão em cascata', () => {
     await createTopic(subjectId, 'Crase')
     await deleteTrack(trackId)
     expect(await countAll()).toMatchObject({ tracks: 0, subjects: 0, topics: 0 })
+  })
+})
+
+describe('agenda', () => {
+  it('cria cópias do bloco nas semanas seguintes, no mesmo dia da semana', async () => {
+    const { subjectId } = await makeSubject()
+    // 28/12/2026 é segunda; as cópias atravessam a virada do ano.
+    await createBlock({ subjectId, date: '2026-12-28', start: '08:00', end: '09:30' }, 2)
+    const dates = (await db.blocks.toArray()).map((b) => b.date).sort()
+    expect(dates).toEqual(['2026-12-28', '2027-01-04', '2027-01-11'])
+  })
+
+  it('recusa bloco que termina antes de começar, ao criar e ao editar', async () => {
+    const { subjectId } = await makeSubject()
+    await expect(createBlock({ subjectId, date: '2026-12-11', start: '10:00', end: '09:00' })).rejects.toThrow()
+    const [id] = await createBlock({ subjectId, date: '2026-12-11', start: '08:00', end: '09:00' })
+    await expect(updateBlock(id, { end: '07:30' })).rejects.toThrow()
+    expect((await db.blocks.get(id))?.end).toBe('09:00')
+  })
+
+  it('calcula duração e detecta sobreposição', () => {
+    const blocks = [
+      { id: 'a', subjectId: 's', date: 'd', start: '08:00', end: '09:30' },
+      { id: 'b', subjectId: 's', date: 'd', start: '14:00', end: '15:00' },
+    ]
+    expect(blockMinutes(blocks[0])).toBe(90)
+    expect(overlapping(blocks, { start: '09:00', end: '10:00' }).map((b) => b.id)).toEqual(['a'])
+    expect(overlapping(blocks, { start: '09:30', end: '14:00' })).toEqual([])
+    expect(overlapping(blocks, { start: '08:30', end: '09:00' }, 'a')).toEqual([])
   })
 })
 

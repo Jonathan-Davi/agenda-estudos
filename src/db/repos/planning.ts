@@ -1,3 +1,5 @@
+import { addWeeks } from 'date-fns'
+import { parseISODate, toISODate } from '@/lib/dates'
 import { db, newId } from '../schema'
 import type { Deadline, ScheduleBlock } from '../types'
 
@@ -6,7 +8,7 @@ export type BlockInput = Omit<ScheduleBlock, 'id'>
 
 export async function createDeadline(input: DeadlineInput) {
   const id = newId()
-  await db.deadlines.add({ ...input, id, done: false })
+  await db.deadlines.add({ ...input, title: input.title.trim(), id, done: false })
   return id
 }
 
@@ -18,16 +20,46 @@ export function deleteDeadline(id: string) {
   return db.deadlines.delete(id)
 }
 
-export async function createBlock(input: BlockInput) {
-  const id = newId()
-  await db.blocks.add({ ...input, id })
-  return id
+function assertValidTimes({ start, end }: { start: string; end: string }) {
+  // 'HH:mm' com zero à esquerda compara certo como texto.
+  if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) throw new Error('Horário inválido.')
+  if (end <= start) throw new Error('O fim precisa ser depois do início.')
 }
 
-export function updateBlock(id: string, changes: Partial<BlockInput>) {
-  return db.blocks.update(id, changes)
+/**
+ * Cria o bloco no dia escolhido e, se `repeatWeeks` > 0, cópias no mesmo dia da semana nas semanas seguintes.
+ * Cada cópia é independente: dá para editar ou apagar uma sem mexer nas outras.
+ */
+export async function createBlock(input: BlockInput, repeatWeeks = 0) {
+  assertValidTimes(input)
+  const first = parseISODate(input.date)
+  const blocks: ScheduleBlock[] = Array.from({ length: repeatWeeks + 1 }, (_, i) => ({
+    ...input,
+    id: newId(),
+    date: toISODate(addWeeks(first, i)),
+  }))
+  await db.blocks.bulkAdd(blocks)
+  return blocks.map((b) => b.id)
+}
+
+export async function updateBlock(id: string, changes: Partial<BlockInput>) {
+  const current = await db.blocks.get(id)
+  if (!current) return
+  assertValidTimes({ ...current, ...changes })
+  await db.blocks.update(id, changes)
 }
 
 export function deleteBlock(id: string) {
   return db.blocks.delete(id)
+}
+
+/** Minutos entre 'HH:mm' e 'HH:mm'. */
+export function blockMinutes({ start, end }: { start: string; end: string }) {
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
+  return toMin(end) - toMin(start)
+}
+
+/** Blocos da lista que se sobrepõem ao horário dado (ignorando o próprio bloco, ao editar). */
+export function overlapping(blocks: ScheduleBlock[], slot: { start: string; end: string }, ignoreId?: string) {
+  return blocks.filter((b) => b.id !== ignoreId && b.start < slot.end && slot.start < b.end)
 }

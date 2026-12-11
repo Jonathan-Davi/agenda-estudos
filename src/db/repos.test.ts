@@ -5,6 +5,7 @@ import {
   createSubject,
   createTopic,
   createTrack,
+  cycleTopicStatus,
   deleteSubject,
   deleteTopic,
   deleteTrack,
@@ -45,6 +46,15 @@ describe('tópicos', () => {
     expect((await db.topics.get(id))?.completedAt).toBeTypeOf('string')
     await setTopicStatus(id, 'doing')
     expect((await db.topics.get(id))?.completedAt).toBeUndefined()
+  })
+
+  it('dois avanços seguidos sem esperar a tela levam a concluído', async () => {
+    const { subjectId } = await makeSubject()
+    const id = await createTopic(subjectId, 'Crase')
+    await Promise.all([cycleTopicStatus(id), cycleTopicStatus(id)])
+    expect((await db.topics.get(id))?.status).toBe('done')
+    await cycleTopicStatus(id)
+    expect((await db.topics.get(id))?.status).toBe('todo')
   })
 
   it('apaga as revisões junto com o tópico', async () => {

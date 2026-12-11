@@ -29,6 +29,19 @@ export function setTopicStatus(id: string, status: TopicStatus) {
   })
 }
 
+const NEXT_STATUS: Record<TopicStatus, TopicStatus> = { todo: 'doing', doing: 'done', done: 'todo' }
+
+/**
+ * Avança o status (a estudar → estudando → concluído → a estudar) a partir do valor salvo,
+ * e não do que está na tela: dois toques rápidos avançam duas vezes.
+ */
+export function cycleTopicStatus(id: string) {
+  return db.transaction('rw', db.topics, async () => {
+    const topic = await db.topics.get(id)
+    if (topic) await setTopicStatus(id, NEXT_STATUS[topic.status])
+  })
+}
+
 export function deleteTopic(id: string) {
   return db.transaction('rw', db.topics, db.reviews, async () => {
     await db.reviews.where('topicId').equals(id).delete()

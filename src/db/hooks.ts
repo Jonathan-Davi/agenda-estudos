@@ -9,18 +9,39 @@ import { db } from './schema'
 
 export const useTracks = () => useLiveQuery(() => db.tracks.toArray())
 
+/** `undefined` enquanto carrega, `null` se não existir. */
 export const useTrack = (id: string | undefined) =>
-  useLiveQuery(() => (id ? db.tracks.get(id) : undefined), [id])
+  useLiveQuery(async () => (id ? ((await db.tracks.get(id)) ?? null) : null), [id])
 
-/** Matérias ativas (não arquivadas), em ordem alfabética. Filtra por trilha se `trackId` for passado. */
-export const useSubjects = (trackId?: string) =>
+/** Matérias em ordem alfabética, sem as arquivadas (a não ser que `includeArchived`). */
+export const useSubjects = ({ trackId, includeArchived = false }: { trackId?: string; includeArchived?: boolean } = {}) =>
   useLiveQuery(async () => {
     const all = trackId ? await db.subjects.where('trackId').equals(trackId).toArray() : await db.subjects.toArray()
-    return all.filter((s) => !s.archived).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-  }, [trackId])
+    return all.filter((s) => includeArchived || !s.archived).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  }, [trackId, includeArchived])
 
+/** `undefined` enquanto carrega, `null` se não existir. */
 export const useSubject = (id: string | undefined) =>
-  useLiveQuery(() => (id ? db.subjects.get(id) : undefined), [id])
+  useLiveQuery(async () => (id ? ((await db.subjects.get(id)) ?? null) : null), [id])
+
+/** Tópicos concluídos e totais de cada matéria, por id da matéria. */
+export const useTopicCounts = () =>
+  useLiveQuery(async () => {
+    const counts: Record<string, { done: number; total: number }> = {}
+    await db.topics.each((t) => {
+      const c = (counts[t.subjectId] ??= { done: 0, total: 0 })
+      c.total++
+      if (t.status === 'done') c.done++
+    })
+    return counts
+  })
+
+/** Todas as sessões da matéria, da mais recente para a mais antiga. */
+export const useSubjectSessions = (subjectId: string | undefined) =>
+  useLiveQuery(
+    async () => (subjectId ? (await db.sessions.where('subjectId').equals(subjectId).sortBy('startedAt')).reverse() : []),
+    [subjectId],
+  )
 
 /** Tópicos da matéria na ordem do edital. */
 export const useTopics = (subjectId: string | undefined) =>

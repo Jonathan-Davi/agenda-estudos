@@ -51,9 +51,9 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 ## Funcionalidades
 
 ### MVP
-- [ ] Trilhas e matérias (CRUD, cor, meta semanal)
-- [ ] Tópicos por matéria, com status
-- [ ] Importar edital: colar o texto, e cada linha vira um tópico
+- [x] Trilhas e matérias (CRUD, cor, meta semanal)
+- [x] Tópicos por matéria, com status
+- [x] Importar edital: colar o texto, e cada linha vira um tópico
 - [ ] Prazos (provas, trabalhos, entregas, simulados) com contagem regressiva
 - [ ] Tela **Hoje**: sequência de dias, contagens regressivas, tempo estudado no dia, blocos planejados
 - [ ] **Agenda** semanal com blocos por dia
@@ -124,7 +124,7 @@ agenda_estudos/
 
 1. ~~Base do projeto: Vite, Tailwind, PWA, rotas, layout com navegação~~
 2. ~~Banco (Dexie) e dados de exemplo~~
-3. Trilhas, matérias e tópicos (incluindo importar edital)
+3. ~~Trilhas, matérias e tópicos (incluindo importar edital)~~
 4. Timer e sessões
 5. Agenda e prazos
 6. Tela Hoje

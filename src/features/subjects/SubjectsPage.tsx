@@ -1,10 +1,174 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { ChevronRight, Pencil, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Button, buttonClass } from '@/components/ui/Button'
+import { useSubjects, useTopicCounts, useTracks } from '@/db/hooks'
+import { daysUntil, percent } from '@/lib/format'
+import type { Subject, Track } from '@/db/types'
+import { TrackFormDialog } from './TrackFormDialog'
+import { SubjectFormDialog } from './SubjectFormDialog'
+import { TrackTag } from './TrackTag'
 
 export function SubjectsPage() {
+  const navigate = useNavigate()
+  const tracks = useTracks()
+  const [showArchived, setShowArchived] = useState(false)
+  const subjects = useSubjects({ includeArchived: true })
+  const counts = useTopicCounts()
+
+  const [trackDialog, setTrackDialog] = useState<{ open: boolean; track?: Track }>({ open: false })
+  const [subjectDialog, setSubjectDialog] = useState<{ open: boolean; trackId?: string }>({ open: false })
+
+  if (!tracks || !subjects) return null
+
+  const archivedCount = subjects.filter((s) => s.archived).length
+  const visible = subjects.filter((s) => showArchived || !s.archived)
+  // Concurso antes de faculdade (ordem alfabética do tipo); dentro do tipo, por nome.
+  const sortedTracks = [...tracks].sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name, 'pt-BR'))
+
   return (
     <>
-      <PageHeader title="Matérias" />
-      <p className="text-muted">Em breve: trilhas, matérias, tópicos e importação do edital.</p>
+      <PageHeader
+        title="Matérias"
+        action={
+          <Button onClick={() => setTrackDialog({ open: true })}>
+            <Plus size={18} aria-hidden="true" /> Trilha
+          </Button>
+        }
+      />
+
+      {tracks.length === 0 ? (
+        <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-5">
+          <h2 className="m-0 font-display text-lg font-semibold">Comece por uma trilha</h2>
+          <p className="m-0 text-sm text-muted">
+            Uma trilha agrupa as matérias de um objetivo, como o semestre da faculdade ou um concurso.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => setTrackDialog({ open: true })}>
+              Criar trilha
+            </Button>
+            <Link to="/ajustes" className={buttonClass('ghost')}>
+              Usar dados de exemplo
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-7">
+          {sortedTracks.map((track) => (
+            <TrackSection
+              key={track.id}
+              track={track}
+              subjects={visible.filter((s) => s.trackId === track.id)}
+              counts={counts ?? {}}
+              onEdit={() => setTrackDialog({ open: true, track })}
+              onAddSubject={() => setSubjectDialog({ open: true, trackId: track.id })}
+            />
+          ))}
+        </div>
+      )}
+
+      {archivedCount > 0 && (
+        <button
+          className="mt-6 min-h-11 text-sm text-muted underline-offset-4 hover:text-text hover:underline"
+          onClick={() => setShowArchived((v) => !v)}
+        >
+          {showArchived ? 'Esconder arquivadas' : `Mostrar arquivadas (${archivedCount})`}
+        </button>
+      )}
+
+      <TrackFormDialog
+        open={trackDialog.open}
+        track={trackDialog.track}
+        onClose={() => setTrackDialog({ open: false })}
+      />
+      <SubjectFormDialog
+        open={subjectDialog.open}
+        defaultTrackId={subjectDialog.trackId}
+        onClose={() => setSubjectDialog({ open: false })}
+        onCreated={(id) => navigate(`/materias/${id}`)}
+      />
     </>
+  )
+}
+
+interface TrackSectionProps {
+  track: Track
+  subjects: Subject[]
+  counts: Record<string, { done: number; total: number }>
+  onEdit: () => void
+  onAddSubject: () => void
+}
+
+function TrackSection({ track, subjects, counts, onEdit, onAddSubject }: TrackSectionProps) {
+  const days = track.examDate ? daysUntil(track.examDate) : undefined
+  const label = track.type === 'concurso' ? 'prova' : 'fim do semestre'
+
+  return (
+    <section className="flex flex-col gap-2.5">
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <TrackTag type={track.type} />
+          <h2 className="m-0 truncate font-display text-lg font-semibold">{track.name}</h2>
+          {days !== undefined && (
+            <span className="text-[13px] text-muted">
+              {days > 0 ? `${days} dias para a ${label}` : days === 0 ? `${label} é hoje` : `${label} já passou`}
+            </span>
+          )}
+        </div>
+        <button
+          aria-label={`Editar trilha ${track.name}`}
+          onClick={onEdit}
+          className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-surface hover:text-text"
+        >
+          <Pencil size={18} aria-hidden="true" />
+        </button>
+      </div>
+
+      {subjects.map((s) => {
+        const c = counts[s.id] ?? { done: 0, total: 0 }
+        const p = percent(c.done, c.total)
+        return (
+          <Link
+            key={s.id}
+            to={`/materias/${s.id}`}
+            className={`flex items-center gap-3 rounded-2xl bg-surface-2 p-3.5 transition-colors hover:bg-surface ${
+              s.archived ? 'opacity-50' : ''
+            }`}
+          >
+            <span className="size-3 shrink-0 rounded-[4px]" style={{ background: s.color }} aria-hidden="true" />
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span className="flex items-center gap-2 text-[15px] font-semibold">
+                <span className="truncate">{s.name}</span>
+                {s.archived && <span className="text-xs font-normal text-muted">arquivada</span>}
+              </span>
+              <div className="flex items-center gap-3">
+                <div
+                  className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3"
+                  role="progressbar"
+                  aria-label={`Progresso de ${s.name}`}
+                  aria-valuenow={p}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div className="h-full rounded-full" style={{ width: `${p}%`, background: s.color }} />
+                </div>
+                <span className="shrink-0 text-xs text-muted tabular-nums">
+                  {c.total === 0 ? 'sem tópicos' : `${c.done}/${c.total} tópicos`}
+                </span>
+              </div>
+            </div>
+            <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
+          </Link>
+        )
+      })}
+
+      <button
+        onClick={onAddSubject}
+        className="flex min-h-11 items-center gap-2 rounded-2xl border border-dashed border-border px-3.5 text-sm text-muted hover:border-muted hover:text-text"
+      >
+        <Plus size={16} aria-hidden="true" /> Adicionar matéria
+      </button>
+    </section>
   )
 }

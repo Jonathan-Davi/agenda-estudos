@@ -3,6 +3,7 @@ import { AppLayout } from './AppLayout'
 import { TodayPage } from '@/features/today/TodayPage'
 import { SchedulePage } from '@/features/schedule/SchedulePage'
 import { SubjectsPage } from '@/features/subjects/SubjectsPage'
+import { SubjectDetailPage } from '@/features/subjects/SubjectDetailPage'
 import { TimerPage } from '@/features/timer/TimerPage'
 import { StatsPage } from '@/features/stats/StatsPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
@@ -14,6 +15,7 @@ export const router = createBrowserRouter([
       { index: true, element: <TodayPage /> },
       { path: 'agenda', element: <SchedulePage /> },
       { path: 'materias', element: <SubjectsPage /> },
+      { path: 'materias/:id', element: <SubjectDetailPage /> },
       { path: 'timer', element: <TimerPage /> },
       { path: 'stats', element: <StatsPage /> },
       { path: 'ajustes', element: <SettingsPage /> },

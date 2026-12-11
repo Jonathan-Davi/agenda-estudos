@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
+import { FormError } from '@/components/ui/FormError'
+import { useSaving } from '@/lib/useSaving'
 import { Field, TextInput } from '@/components/ui/Field'
 import { Segmented } from '@/components/ui/Segmented'
 import { Button } from '@/components/ui/Button'
@@ -16,6 +18,7 @@ export function TopicEditDialog({ topic, onClose }: { topic: Topic | null; onClo
 }
 
 function TopicEditForm({ topic, onDone }: { topic: Topic; onDone: () => void }) {
+  const { saving, error: saveError, guard } = useSaving()
   const [title, setTitle] = useState(topic.title)
   const [status, setStatus] = useState<TopicStatus>(topic.status)
 
@@ -33,7 +36,7 @@ function TopicEditForm({ topic, onDone }: { topic: Topic; onDone: () => void }) 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={guard(handleSubmit)} className="flex flex-col gap-4">
       <Field label="Título">
         {(id) => <TextInput id={id} value={title} onChange={(e) => setTitle(e.target.value)} required />}
       </Field>
@@ -47,13 +50,14 @@ function TopicEditForm({ topic, onDone }: { topic: Topic; onDone: () => void }) 
         />
       </div>
       <div className="mt-2 flex justify-between gap-2">
-        <Button variant="danger" onClick={handleDelete}>
+        <Button variant="danger" onClick={guard(handleDelete)}>
           Apagar
         </Button>
-        <Button type="submit" variant="primary" disabled={!title.trim()}>
+        <Button type="submit" variant="primary" disabled={(!title.trim()) || saving}>
           Salvar
         </Button>
       </div>
+      <FormError message={saveError} />
     </form>
   )
 }

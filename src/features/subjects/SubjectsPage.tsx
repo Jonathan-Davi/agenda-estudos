@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ChevronRight, Pencil, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { PageLoading } from '@/components/ui/PageLoading'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { useSubjects, useTopicCounts, useTracks } from '@/db/hooks'
 import { daysUntil, percent } from '@/lib/format'
@@ -20,7 +21,7 @@ export function SubjectsPage() {
   const [trackDialog, setTrackDialog] = useState<{ open: boolean; track?: Track }>({ open: false })
   const [subjectDialog, setSubjectDialog] = useState<{ open: boolean; trackId?: string }>({ open: false })
 
-  if (!tracks || !subjects) return null
+  if (!tracks || !subjects) return <PageLoading />
 
   const archivedCount = subjects.filter((s) => s.archived).length
   const visible = subjects.filter((s) => showArchived || !s.archived)

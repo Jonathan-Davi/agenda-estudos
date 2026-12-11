@@ -4,6 +4,7 @@ import { addDays, endOfDay, format, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { Check, Flame, Play, Settings } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { PageLoading } from '@/components/ui/PageLoading'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { useBlocks, useDeadlines, useSessions, useSubjects, useTopicsByIds, useTracks } from '@/db/hooks'
 import { blockMinutes } from '@/db/repos'
@@ -53,7 +54,14 @@ export function TodayPage() {
     />
   )
 
-  if (!tracks || !subjects || !sessions || !blocks || !deadlines) return header
+  if (!tracks || !subjects || !sessions || !blocks || !deadlines) {
+    return (
+      <>
+        {header}
+        <PageLoading />
+      </>
+    )
+  }
 
   if (tracks.length === 0) {
     return (

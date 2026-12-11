@@ -3,6 +3,8 @@ import { Dialog } from '@/components/ui/Dialog'
 import { Field, TextArea } from '@/components/ui/Field'
 import { Button } from '@/components/ui/Button'
 import { importSyllabus, parseSyllabus } from '@/db/repos'
+import { FormError } from '@/components/ui/FormError'
+import { useSaving } from '@/lib/useSaving'
 
 interface ImportSyllabusDialogProps {
   open: boolean
@@ -21,6 +23,7 @@ export function ImportSyllabusDialog({ open, subjectId, onClose }: ImportSyllabu
 function ImportForm({ subjectId, onDone }: { subjectId: string; onDone: () => void }) {
   const [text, setText] = useState('')
   const lines = parseSyllabus(text)
+  const { saving, error: saveError, guard } = useSaving()
 
   async function handleImport() {
     await importSyllabus(subjectId, text)
@@ -57,9 +60,10 @@ function ImportForm({ subjectId, onDone }: { subjectId: string; onDone: () => vo
         </div>
       )}
 
-      <Button variant="primary" className="self-end" disabled={lines.length === 0} onClick={handleImport}>
+      <Button variant="primary" className="self-end" disabled={lines.length === 0 || saving} onClick={guard(handleImport)}>
         Importar
       </Button>
+      <FormError message={saveError} />
     </div>
   )
 }

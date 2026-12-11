@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
+import { FormError } from '@/components/ui/FormError'
+import { useSaving } from '@/lib/useSaving'
 import { Field, TextInput } from '@/components/ui/Field'
 import { Segmented } from '@/components/ui/Segmented'
 import { Button } from '@/components/ui/Button'
@@ -25,6 +27,7 @@ export function DeadlineFormDialog({ open, onClose, deadline, date }: DeadlineFo
 }
 
 function DeadlineForm({ deadline, date: initialDate, onDone }: { deadline?: Deadline; date: string; onDone: () => void }) {
+  const { saving, error: saveError, guard } = useSaving()
   const [kind, setKind] = useState<DeadlineKind>(deadline?.kind ?? 'prova')
   const [title, setTitle] = useState(deadline?.title ?? '')
   const [subjectId, setSubjectId] = useState(deadline?.subjectId ?? '')
@@ -45,7 +48,7 @@ function DeadlineForm({ deadline, date: initialDate, onDone }: { deadline?: Dead
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={guard(handleSubmit)} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium text-text-2">Tipo</span>
         <Segmented
@@ -77,16 +80,17 @@ function DeadlineForm({ deadline, date: initialDate, onDone }: { deadline?: Dead
 
       <div className="mt-2 flex justify-between gap-2">
         {deadline ? (
-          <Button variant="danger" onClick={handleDelete}>
+          <Button variant="danger" onClick={guard(handleDelete)}>
             Apagar
           </Button>
         ) : (
           <span />
         )}
-        <Button type="submit" variant="primary" disabled={!title.trim() || !subjectId || !date}>
+        <Button type="submit" variant="primary" disabled={(!title.trim() || !subjectId || !date) || saving}>
           {deadline ? 'Salvar' : 'Adicionar'}
         </Button>
       </div>
+      <FormError message={saveError} />
     </form>
   )
 }

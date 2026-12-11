@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
+import { FormError } from '@/components/ui/FormError'
+import { useSaving } from '@/lib/useSaving'
 import { Field, Select, TextInput } from '@/components/ui/Field'
 import { Button } from '@/components/ui/Button'
 import { useTopics } from '@/db/hooks'
@@ -33,6 +35,7 @@ function QuestionLogForm({
   initialTopicId?: string
   onDone: () => void
 }) {
+  const { saving, error: saveError, guard } = useSaving()
   const [subjectId, setSubjectId] = useState(initialSubjectId ?? '')
   const [topicId, setTopicId] = useState(initialTopicId ?? '')
   const [date, setDate] = useState(toISODate(new Date()))
@@ -53,7 +56,7 @@ function QuestionLogForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={guard(handleSubmit)} className="flex flex-col gap-4">
       <Field label="Matéria">
         {(id) => (
           <SubjectSelect
@@ -125,9 +128,10 @@ function QuestionLogForm({
         {(id) => <TextInput id={id} type="date" value={date} required onChange={(e) => setDate(e.target.value)} />}
       </Field>
 
-      <Button type="submit" variant="primary" className="mt-2 self-end" disabled={!subjectId || !valid}>
+      <Button type="submit" variant="primary" className="mt-2 self-end" disabled={(!subjectId || !valid) || saving}>
         Registrar
       </Button>
+      <FormError message={saveError} />
     </form>
   )
 }

@@ -5,6 +5,8 @@ import type { Topic, TopicStatus } from '@/db/types'
 import { TopicEditDialog } from './TopicEditDialog'
 import { ImportSyllabusDialog } from './ImportSyllabusDialog'
 import { NEXT_STATUS, STATUS_LABEL } from './topicStatus'
+import { FormError } from '@/components/ui/FormError'
+import { useSaving } from '@/lib/useSaving'
 
 interface TopicListProps {
   subjectId: string
@@ -16,6 +18,7 @@ export function TopicList({ subjectId, color, topics }: TopicListProps) {
   const [newTitle, setNewTitle] = useState('')
   const [editing, setEditing] = useState<Topic | null>(null)
   const [importing, setImporting] = useState(false)
+  const { saving, error: saveError, guard } = useSaving()
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault()
@@ -65,7 +68,7 @@ export function TopicList({ subjectId, color, topics }: TopicListProps) {
         </div>
       ))}
 
-      <form onSubmit={handleAdd} className="mt-1 flex gap-2">
+      <form onSubmit={guard(handleAdd)} className="mt-1 flex gap-2">
         <label htmlFor="new-topic" className="sr-only">
           Novo tópico
         </label>
@@ -79,12 +82,13 @@ export function TopicList({ subjectId, color, topics }: TopicListProps) {
         <button
           type="submit"
           aria-label="Adicionar tópico"
-          disabled={!newTitle.trim()}
+          disabled={!newTitle.trim() || saving}
           className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface-3 text-text disabled:opacity-40"
         >
           <Plus size={18} aria-hidden="true" />
         </button>
       </form>
+      <FormError message={saveError} />
 
       <TopicEditDialog topic={editing} onClose={() => setEditing(null)} />
       <ImportSyllabusDialog open={importing} subjectId={subjectId} onClose={() => setImporting(false)} />

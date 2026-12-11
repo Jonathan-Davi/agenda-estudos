@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from './AppLayout'
+import { AppError } from './AppError'
 import { TodayPage } from '@/features/today/TodayPage'
 import { SchedulePage } from '@/features/schedule/SchedulePage'
 import { SubjectsPage } from '@/features/subjects/SubjectsPage'
@@ -11,6 +12,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage'
 export const router = createBrowserRouter([
   {
     element: <AppLayout />,
+    errorElement: <AppError />,
     children: [
       { index: true, element: <TodayPage /> },
       { path: 'agenda', element: <SchedulePage /> },

@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
+import { FormError } from '@/components/ui/FormError'
+import { useSaving } from '@/lib/useSaving'
 import { Field, Select, TextInput } from '@/components/ui/Field'
 import { ColorPicker } from '@/components/ui/ColorPicker'
 import { Button } from '@/components/ui/Button'
@@ -33,6 +35,7 @@ interface SubjectFormProps extends Omit<SubjectFormDialogProps, 'open' | 'onClos
 }
 
 function SubjectForm({ subject, defaultTrackId, onCreated, onDeleted, onDone }: SubjectFormProps) {
+  const { saving, error: saveError, guard } = useSaving()
   const tracks = useTracks()
   const [trackId, setTrackId] = useState(subject?.trackId ?? defaultTrackId ?? '')
   const [name, setName] = useState(subject?.name ?? '')
@@ -82,7 +85,7 @@ function SubjectForm({ subject, defaultTrackId, onCreated, onDeleted, onDone }: 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={guard(handleSubmit)} className="flex flex-col gap-4">
       <Field label="Nome">
         {(id) => (
           <TextInput
@@ -125,20 +128,21 @@ function SubjectForm({ subject, defaultTrackId, onCreated, onDeleted, onDone }: 
       <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
         {subject ? (
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button variant="danger" onClick={handleDelete}>
+            <Button variant="danger" onClick={guard(handleDelete)}>
               Apagar
             </Button>
-            <Button variant="ghost" onClick={handleArchive}>
+            <Button variant="ghost" onClick={guard(handleArchive)}>
               {subject.archived ? 'Desarquivar' : 'Arquivar'}
             </Button>
           </div>
         ) : (
           <span />
         )}
-        <Button type="submit" variant="primary" disabled={!name.trim() || !selectedTrack}>
+        <Button type="submit" variant="primary" disabled={(!name.trim() || !selectedTrack) || saving}>
           {subject ? 'Salvar' : 'Criar matéria'}
         </Button>
       </div>
+      <FormError message={saveError} />
     </form>
   )
 }

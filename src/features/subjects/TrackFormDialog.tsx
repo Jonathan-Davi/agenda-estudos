@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
+import { FormError } from '@/components/ui/FormError'
+import { useSaving } from '@/lib/useSaving'
 import { Field, TextInput } from '@/components/ui/Field'
 import { Segmented } from '@/components/ui/Segmented'
 import { Button } from '@/components/ui/Button'
@@ -23,6 +25,7 @@ export function TrackFormDialog({ open, onClose, track }: TrackFormDialogProps) 
 }
 
 function TrackForm({ track, onDone }: { track?: Track; onDone: () => void }) {
+  const { saving, error: saveError, guard } = useSaving()
   const [name, setName] = useState(track?.name ?? '')
   const [type, setType] = useState<TrackType>(track?.type ?? 'faculdade')
   const [examDate, setExamDate] = useState(track?.examDate ?? '')
@@ -46,7 +49,7 @@ function TrackForm({ track, onDone }: { track?: Track; onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={guard(handleSubmit)} className="flex flex-col gap-4">
       <Field label="Nome">
         {(id) => (
           <TextInput
@@ -82,16 +85,17 @@ function TrackForm({ track, onDone }: { track?: Track; onDone: () => void }) {
 
       <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
         {track ? (
-          <Button variant="danger" onClick={handleDelete}>
+          <Button variant="danger" onClick={guard(handleDelete)}>
             Apagar trilha
           </Button>
         ) : (
           <span />
         )}
-        <Button type="submit" variant="primary" disabled={!name.trim()}>
+        <Button type="submit" variant="primary" disabled={(!name.trim()) || saving}>
           {track ? 'Salvar' : 'Criar trilha'}
         </Button>
       </div>
+      <FormError message={saveError} />
     </form>
   )
 }

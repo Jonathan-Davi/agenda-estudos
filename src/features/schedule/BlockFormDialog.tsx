@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
+import { FormError } from '@/components/ui/FormError'
+import { useSaving } from '@/lib/useSaving'
 import { Field, Select, TextInput } from '@/components/ui/Field'
 import { Button } from '@/components/ui/Button'
 import { useBlocks, useTopics } from '@/db/hooks'
@@ -32,6 +34,7 @@ const REPEAT_OPTIONS = [
 ]
 
 function BlockForm({ block, date: initialDate, onDone }: { block?: ScheduleBlock; date: string; onDone: () => void }) {
+  const { saving, error: saveError, guard } = useSaving()
   const [subjectId, setSubjectId] = useState(block?.subjectId ?? '')
   const [topicId, setTopicId] = useState(block?.topicId ?? '')
   const [date, setDate] = useState(block?.date ?? initialDate)
@@ -64,7 +67,7 @@ function BlockForm({ block, date: initialDate, onDone }: { block?: ScheduleBlock
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={guard(handleSubmit)} className="flex flex-col gap-4">
       <Field label="Matéria">
         {(id) => (
           <SubjectSelect
@@ -136,16 +139,17 @@ function BlockForm({ block, date: initialDate, onDone }: { block?: ScheduleBlock
 
       <div className="mt-2 flex justify-between gap-2">
         {block ? (
-          <Button variant="danger" onClick={handleDelete}>
+          <Button variant="danger" onClick={guard(handleDelete)}>
             Apagar
           </Button>
         ) : (
           <span />
         )}
-        <Button type="submit" variant="primary" disabled={!subjectId || !validTimes}>
+        <Button type="submit" variant="primary" disabled={(!subjectId || !validTimes) || saving}>
           {block ? 'Salvar' : 'Adicionar'}
         </Button>
       </div>
+      <FormError message={saveError} />
     </form>
   )
 }

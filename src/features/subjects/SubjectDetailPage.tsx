@@ -4,6 +4,7 @@ import { format, startOfWeek } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { ChevronLeft, Pencil, Plus } from 'lucide-react'
 import { Segmented } from '@/components/ui/Segmented'
+import { PageLoading } from '@/components/ui/PageLoading'
 import { buttonClass } from '@/components/ui/Button'
 import { useQuestionLogs, useSubject, useSubjectSessions, useTopics, useTrack } from '@/db/hooks'
 import { formatMinutes, percent } from '@/lib/format'
@@ -28,7 +29,7 @@ export function SubjectDetailPage() {
   const [editing, setEditing] = useState(false)
   const [loggingQuestions, setLoggingQuestions] = useState(false)
 
-  if (subject === undefined) return null
+  if (subject === undefined) return <PageLoading />
   if (subject === null) {
     return (
       <div className="flex flex-col items-start gap-3">

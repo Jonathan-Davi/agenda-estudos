@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { endOfDay, startOfDay } from 'date-fns'
 import { Pause, Play, Plus, RotateCcw, SkipForward, Square } from 'lucide-react'
@@ -119,6 +119,14 @@ export function TimerPage() {
       </div>
 
       <div className="relative size-60 self-center" role="timer" aria-label={`${phaseLabel}: ${formatClock(shown, pomodoro)}`}>
+        {/* Brilho que "respira" atrás do anel enquanto o timer conta. */}
+        {running && (
+          <div
+            className="absolute inset-4 animate-breathe rounded-full blur-2xl"
+            style={{ background: color }}
+            aria-hidden="true"
+          />
+        )}
         <svg width="240" height="240" viewBox="0 0 240 240" className="absolute inset-0 -rotate-90" aria-hidden="true">
           <circle cx="120" cy="120" r={RING_R} fill="none" stroke="#1c1d21" strokeWidth="12" />
           <circle
@@ -133,7 +141,9 @@ export function TimerPage() {
             strokeLinecap="round"
             strokeDasharray={RING_C}
             strokeDashoffset={RING_C * (1 - progress)}
-            className="transition-[stroke-dashoffset] duration-300 ease-linear"
+            style={{ '--ring-c': RING_C } as CSSProperties}
+            // Ao abrir a tela ou trocar de fase, o anel se desenha do zero até o ponto atual.
+            className="animate-ring-in transition-[stroke-dashoffset] duration-300 ease-linear"
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">

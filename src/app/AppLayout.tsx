@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router'
 import { BookOpen, CalendarDays, ChartColumn, House, Timer, type LucideIcon } from 'lucide-react'
 import { UpdatePrompt } from './UpdatePrompt'
+import { AppIcon } from '@/components/ui/AppIcon'
 import { ErrorBanner } from './ErrorBanner'
 import { TimerWatcher } from '@/features/timer/TimerWatcher'
 import { ReminderWatcher } from '@/features/reminders/ReminderWatcher'
@@ -20,8 +21,8 @@ export function AppLayout() {
         aria-label="Navegação principal"
         className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-border bg-nav px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:sticky md:top-0 md:flex md:h-dvh md:w-56 md:flex-col md:gap-1 md:border-t-0 md:border-r md:p-4"
       >
-        <span className="mb-6 hidden items-center gap-2 px-3 font-display text-[15px] font-semibold md:flex">
-          <span className="size-2.5 rounded-[3px] bg-accent" aria-hidden="true" />
+        <span className="mb-6 hidden items-center gap-2.5 px-2 font-display text-[15px] font-semibold md:flex">
+          <AppIcon size={28} />
           Agenda de Estudos
         </span>
         {NAV.map(({ to, label, icon: Icon }) => (

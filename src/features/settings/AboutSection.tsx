@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { buttonClass } from '@/components/ui/Button'
+import { AppIcon } from '@/components/ui/AppIcon'
 
 const builtAt = format(new Date(__APP_BUILD__.date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })
 
@@ -32,11 +33,14 @@ export function AboutSection() {
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="m-0 font-display text-lg font-semibold">Versão do app</h2>
-        <p className="m-0 text-sm text-muted">
-          Publicada em {builtAt} <span className="font-mono text-[13px]">({__APP_BUILD__.commit})</span>
-        </p>
+      <div className="flex items-center gap-3">
+        <AppIcon size={44} className="shrink-0" />
+        <div className="flex flex-col gap-0.5">
+          <h2 className="m-0 font-display text-lg font-semibold">Agenda de Estudos</h2>
+          <p className="m-0 text-sm text-muted">
+            Versão de {builtAt} <span className="font-mono text-[13px]">({__APP_BUILD__.commit})</span>
+          </p>
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button className={buttonClass('secondary')} disabled={checking} onClick={handleCheck}>

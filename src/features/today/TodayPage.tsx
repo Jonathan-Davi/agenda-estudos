@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { addDays, endOfDay, format, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -38,6 +38,8 @@ export function TodayPage() {
   const deadlines = useDeadlines(todayISO, '9999-12-31')
   const topics = useTopicsByIds((blocks ?? []).flatMap((b) => (b.topicId ? [b.topicId] : [])))
   const timer = useTimerStore()
+  // Blocos já feitos quando a tela abriu: esses não animam o check.
+  const doneAtOpen = useRef<Set<string> | null>(null)
 
   // "Sexta, 11 de dezembro": sem o "-feira", para caber numa linha em maiúsculas.
   const dateLabel = format(new Date(now), "EEEE, d 'de' MMMM", { locale: ptBR }).replace('-feira', '')
@@ -96,6 +98,7 @@ export function TodayPage() {
   const progress = allocateBlocks(blocks, todaySessions)
   const nowHHmm = format(new Date(now), 'HH:mm')
   const nextBlock = currentOrNextBlock(progress, nowHHmm)
+  doneAtOpen.current ??= new Set(progress.filter((p) => p.done).map((p) => p.block.id))
 
   const studiedTotal = todaySessions.reduce((sum, s) => sum + s.durationMinutes, 0)
   const plannedTotal = progress.reduce((sum, p) => sum + blockMinutes(p.block), 0)
@@ -255,11 +258,7 @@ export function TodayPage() {
                     <span className="truncate text-[13px] text-text-2">{topics.get(b.topicId)?.title}</span>
                   )}
                 </div>
-                {done && (
-                  <span className="flex size-6 items-center justify-center rounded-full bg-success" role="img" aria-label="Feito">
-                    <Check size={15} strokeWidth={3} className="text-bg" aria-hidden="true" />
-                  </span>
-                )}
+                {done && <DoneCheck animate={!doneAtOpen.current?.has(b.id)} />}
               </div>
             )
           })
@@ -273,4 +272,18 @@ function groupMinutes(sessions: { subjectId: string; durationMinutes: number }[]
   const map = new Map<string, number>()
   for (const s of sessions) map.set(s.subjectId, (map.get(s.subjectId) ?? 0) + s.durationMinutes)
   return map
+}
+
+/** Check de bloco feito; anima quando o bloco é concluído com a tela aberta. */
+function DoneCheck({ animate }: { animate: boolean }) {
+  const justDone = animate
+  return (
+    <span
+      className={`flex size-6 items-center justify-center rounded-full bg-success ${justDone ? 'animate-pop' : ''}`}
+      role="img"
+      aria-label="Feito"
+    >
+      <Check size={15} strokeWidth={3} className={`text-bg ${justDone ? 'check-draw' : ''}`} aria-hidden="true" />
+    </span>
+  )
 }

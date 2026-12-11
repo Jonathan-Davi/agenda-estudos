@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { buttonClass } from './Button'
+import { AppIcon } from './AppIcon'
 
 /** Mostrado enquanto os dados da tela carregam. Fica invisível no começo para não piscar em carregamentos rápidos. */
 export function PageLoading() {
@@ -15,7 +16,14 @@ export function PageLoading() {
   }, [])
 
   if (stage === 'hidden') return null
-  if (stage === 'loading') return <p className="py-10 text-center text-sm text-muted">Carregando…</p>
+  if (stage === 'loading') {
+    return (
+      <div role="status" className="flex flex-col items-center gap-3 py-12 text-sm text-muted">
+        <AppIcon size={40} className="animate-pulse" />
+        Carregando…
+      </div>
+    )
+  }
   return (
     <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-border bg-surface p-5">
       <p className="m-0 text-sm text-text-2">

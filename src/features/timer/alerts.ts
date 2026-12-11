@@ -39,7 +39,7 @@ function notifyInBackground(phase: TimerPhase) {
   if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
     const { title, body } = MESSAGES[phase]
     navigator.serviceWorker?.ready
-      .then((reg) => reg.showNotification(title, { body, icon: '/pwa-192x192.png', tag: 'timer' }))
+      .then((reg) => reg.showNotification(title, { body, icon: '/pwa-192x192.png', badge: '/badge-96.png', tag: 'timer' }))
       .catch(() => new Notification(title, { body }))
   }
 }

@@ -7,7 +7,7 @@ export async function showNotification(title: string, body: string, options: { t
   const payload: NotificationOptions = {
     body,
     icon: '/pwa-192x192.png',
-    badge: '/pwa-64x64.png',
+    badge: '/badge-96.png',
     tag: options.tag,
     data: { url: options.url ?? '/' },
   }

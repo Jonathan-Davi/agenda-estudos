@@ -9,6 +9,7 @@ import { useNextReviews } from '@/db/hooks'
 import { daysUntil } from '@/lib/format'
 import { FormError } from '@/components/ui/FormError'
 import { useSaving } from '@/lib/useSaving'
+import { useBecameTrue } from '@/lib/useBecameTrue'
 
 interface TopicListProps {
   subjectId: string
@@ -103,10 +104,11 @@ export function TopicList({ subjectId, color, topics }: TopicListProps) {
 }
 
 function StatusDot({ status, color }: { status: TopicStatus; color: string }) {
+  const justDone = useBecameTrue(status === 'done')
   if (status === 'done') {
     return (
-      <span className="flex size-[22px] items-center justify-center rounded-full bg-success">
-        <Check size={14} strokeWidth={3} className="text-bg" aria-hidden="true" />
+      <span className={`flex size-[22px] items-center justify-center rounded-full bg-success ${justDone ? 'animate-pop' : ''}`}>
+        <Check size={14} strokeWidth={3} className={`text-bg ${justDone ? 'check-draw' : ''}`} aria-hidden="true" />
       </span>
     )
   }

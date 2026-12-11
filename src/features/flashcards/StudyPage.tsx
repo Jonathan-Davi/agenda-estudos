@@ -45,6 +45,7 @@ export function StudyPage() {
 
   const current = queue && queue.length > 0 ? byId.get(queue[0]) : undefined
   const topics = useTopics(current?.subject.id)
+  const rated = result.remembered + result.missed
 
   function rate(rating: CardRating) {
     if (!current || !queue) return
@@ -78,6 +79,27 @@ export function StudyPage() {
 
   const total = result.remembered + (queue?.length ?? 0)
 
+  const cardHeader = current && (
+    <div className="flex items-center gap-2 text-[13px] text-muted">
+      <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: current.subject.color }} aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate">
+        {[current.subject.name, current.card.topicId && topics?.find((t) => t.id === current.card.topicId)?.title]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+      <button
+        onClick={(e) => {
+          e.stopPropagation()
+          setEditing(true)
+        }}
+        aria-label="Editar cartão"
+        className="-my-2 -mr-2 flex size-10 items-center justify-center rounded-xl hover:bg-surface-3 hover:text-text"
+      >
+        <Pencil size={16} aria-hidden="true" />
+      </button>
+    </div>
+  )
+
   return (
     <div className="flex min-h-[calc(100dvh-10rem)] flex-col gap-4">
       <div className="flex items-center gap-3">
@@ -98,35 +120,35 @@ export function StudyPage() {
             <div className="h-full rounded-full bg-success transition-all" style={{ width: `${(result.remembered / total) * 100}%` }} />
           </div>
 
-          <article className="flex flex-1 flex-col gap-4 rounded-3xl border border-border bg-surface p-5">
-            <div className="flex items-center gap-2 text-[13px] text-muted">
-              <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: current.subject.color }} aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">
-                {[current.subject.name, current.card.topicId && topics?.find((t) => t.id === current.card.topicId)?.title]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-              <button
-                onClick={() => setEditing(true)}
-                aria-label="Editar cartão"
-                className="-my-2 -mr-2 flex size-10 items-center justify-center rounded-xl hover:bg-surface-3 hover:text-text"
+          {/* Cartão que vira: a frente mostra a pergunta; o verso, pergunta e resposta. Nova chave a cada
+              resposta, para o próximo cartão (ou o mesmo, se errou) entrar do zero e já de frente. */}
+          <div key={`${current.card.id}-${rated}`} className="flip-scene flex flex-1 animate-card-in flex-col">
+            <div className={`flip-card grid flex-1 ${revealed ? 'flipped' : ''}`}>
+              <article
+                aria-hidden={revealed}
+                onClick={() => setRevealed(true)}
+                className="flip-face flex cursor-pointer flex-col gap-4 rounded-3xl border border-border bg-surface p-5 [grid-area:1/1]"
               >
-                <Pencil size={16} aria-hidden="true" />
-              </button>
-            </div>
-            <p className="m-0 text-xl leading-snug font-semibold whitespace-pre-wrap">{current.card.front}</p>
-            {revealed && (
-              <>
-                <hr className="m-0 border-border" />
-                <p className="m-0 text-[17px] leading-relaxed whitespace-pre-wrap text-text-2" aria-live="polite">
-                  {current.card.back}
+                {cardHeader}
+                <p className="m-0 text-xl leading-snug font-semibold whitespace-pre-wrap">{current.card.front}</p>
+                <span className="mt-auto text-center text-xs text-muted">Toque no cartão para ver a resposta</span>
+              </article>
+              <article
+                aria-hidden={!revealed}
+                className="flip-face flip-back flex flex-col gap-4 rounded-3xl border border-hero-border bg-hero p-5 [grid-area:1/1]"
+              >
+                {cardHeader}
+                <p className="m-0 text-[15px] leading-snug whitespace-pre-wrap text-muted">{current.card.front}</p>
+                <hr className="m-0 border-hero-border" />
+                <p className="m-0 text-lg leading-relaxed font-medium whitespace-pre-wrap" aria-live="polite">
+                  {revealed ? current.card.back : ''}
                 </p>
-              </>
-            )}
-          </article>
+              </article>
+            </div>
+          </div>
 
           {revealed ? (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid animate-card-in grid-cols-3 gap-2 [animation-delay:200ms]">
               {RATINGS.map((r) => (
                 <button
                   key={r.value}

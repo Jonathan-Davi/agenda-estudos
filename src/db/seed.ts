@@ -1,8 +1,9 @@
-import { setHours, setMinutes, subDays } from 'date-fns'
-import { isoDaysFromToday } from '@/lib/dates'
+import { addDays, setHours, setMinutes, subDays } from 'date-fns'
+import { isoDaysFromToday, toISODate } from '@/lib/dates'
+import { REVIEW_INTERVALS } from './repos/reviews'
 import { TRACK_COLORS } from '@/lib/colors'
 import { db, newId } from './schema'
-import type { Deadline, QuestionLog, ScheduleBlock, StudySession, Subject, Topic, Track } from './types'
+import type { Deadline, QuestionLog, Review, ScheduleBlock, StudySession, Subject, Topic, Track } from './types'
 
 /** Apaga todos os registros de todas as tabelas. */
 export function clearAllData() {
@@ -154,6 +155,17 @@ export async function seedExampleData() {
     await db.tracks.bulkAdd([facul, trt])
     await db.subjects.bulkAdd([constitucional, portugues, administrativo, raciocinio, calculo, bancoDados])
     await db.topics.bulkAdd(topics)
+    // Revisões dos tópicos concluídos: as antigas já feitas; as de até 2 dias atrás ficam atrasadas.
+    const overdueFrom = isoDaysFromToday(-2)
+    const reviews: Review[] = topics
+      .filter((t) => t.completedAt)
+      .flatMap((t) =>
+        REVIEW_INTERVALS.map((days) => {
+          const dueDate = toISODate(addDays(new Date(t.completedAt!), days))
+          return { id: newId(), topicId: t.id, dueDate, doneAt: dueDate < overdueFrom ? `${dueDate}T20:00:00.000Z` : undefined }
+        }),
+      )
+    await db.reviews.bulkAdd(reviews)
     await db.deadlines.bulkAdd(deadlines)
     await db.blocks.bulkAdd(blocks)
     await db.sessions.bulkAdd(sessions)

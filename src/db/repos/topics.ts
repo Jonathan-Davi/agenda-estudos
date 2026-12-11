@@ -1,5 +1,6 @@
 import { db, newId } from '../schema'
 import type { Topic, TopicStatus } from '../types'
+import { clearPendingReviews, scheduleReviews } from './reviews'
 
 async function nextOrder(subjectId: string) {
   const last = await db.topics
@@ -21,11 +22,18 @@ export function renameTopic(id: string, title: string) {
   return db.topics.update(id, { title: title.trim() })
 }
 
-/** Muda o status e registra (ou limpa) a data de conclusão. */
+/**
+ * Muda o status e registra (ou limpa) a data de conclusão.
+ * Ao concluir, agenda as revisões espaçadas; ao reabrir, cancela as que estavam pendentes.
+ */
 export function setTopicStatus(id: string, status: TopicStatus) {
-  return db.topics.update(id, {
-    status,
-    completedAt: status === 'done' ? new Date().toISOString() : undefined,
+  return db.transaction('rw', db.topics, db.reviews, async () => {
+    const topic = await db.topics.get(id)
+    if (!topic || topic.status === status) return
+    const now = new Date()
+    await db.topics.update(id, { status, completedAt: status === 'done' ? now.toISOString() : undefined })
+    if (status === 'done') await scheduleReviews(id, now)
+    else if (topic.status === 'done') await clearPendingReviews(id)
   })
 }
 
@@ -36,7 +44,7 @@ const NEXT_STATUS: Record<TopicStatus, TopicStatus> = { todo: 'doing', doing: 'd
  * e não do que está na tela: dois toques rápidos avançam duas vezes.
  */
 export function cycleTopicStatus(id: string) {
-  return db.transaction('rw', db.topics, async () => {
+  return db.transaction('rw', db.topics, db.reviews, async () => {
     const topic = await db.topics.get(id)
     if (topic) await setTopicStatus(id, NEXT_STATUS[topic.status])
   })

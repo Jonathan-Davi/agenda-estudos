@@ -5,6 +5,8 @@ import type { Topic, TopicStatus } from '@/db/types'
 import { TopicEditDialog } from './TopicEditDialog'
 import { ImportSyllabusDialog } from './ImportSyllabusDialog'
 import { NEXT_STATUS, STATUS_LABEL } from './topicStatus'
+import { useNextReviews } from '@/db/hooks'
+import { daysUntil } from '@/lib/format'
 import { FormError } from '@/components/ui/FormError'
 import { useSaving } from '@/lib/useSaving'
 
@@ -19,6 +21,7 @@ export function TopicList({ subjectId, color, topics }: TopicListProps) {
   const [editing, setEditing] = useState<Topic | null>(null)
   const [importing, setImporting] = useState(false)
   const { saving, error: saveError, guard } = useSaving()
+  const nextReviews = useNextReviews(subjectId)
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault()
@@ -65,6 +68,9 @@ export function TopicList({ subjectId, color, topics }: TopicListProps) {
               Estudando
             </span>
           )}
+          {t.status === 'done' && nextReviews?.get(t.id) && (
+            <ReviewLabel dueDate={nextReviews.get(t.id)!.dueDate} />
+          )}
         </div>
       ))}
 
@@ -109,5 +115,14 @@ function StatusDot({ status, color }: { status: TopicStatus; color: string }) {
       className="size-[22px] rounded-full border-2"
       style={status === 'doing' ? { borderColor: color } : { borderColor: '#3A3F4B' }}
     />
+  )
+}
+
+/** "revisar hoje", "revisar em 6 dias" ou "revisão atrasada". */
+function ReviewLabel({ dueDate }: { dueDate: string }) {
+  const days = daysUntil(dueDate)
+  const text = days < 0 ? 'revisão atrasada' : days === 0 ? 'revisar hoje' : days === 1 ? 'revisar amanhã' : `revisar em ${days} dias`
+  return (
+    <span className={`shrink-0 text-[11px] ${days <= 0 ? 'font-semibold text-[#E8D16F]' : 'text-muted'}`}>{text}</span>
   )
 }

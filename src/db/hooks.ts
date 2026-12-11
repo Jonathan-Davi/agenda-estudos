@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './schema'
+import type { Review, Subject, Topic } from './types'
 
 /**
  * Hooks de leitura. Todos reagem a mudanças no banco: quando um repositório grava algo,
@@ -95,3 +96,33 @@ export const useTableCounts = () =>
     const entries = await Promise.all(db.tables.map(async (t) => [t.name, await t.count()] as const))
     return Object.fromEntries(entries) as Record<string, number>
   })
+
+/**
+ * Revisões pendentes que vencem até `todayISO` (inclusive as atrasadas), com o tópico e a matéria.
+ * Ignora as de tópicos ou matérias apagados e de matérias arquivadas.
+ */
+export const useDueReviews = (todayISO: string) =>
+  useLiveQuery(async () => {
+    const reviews = (await db.reviews.where('dueDate').belowOrEqual(todayISO).toArray()).filter((r) => !r.doneAt)
+    const topics = await db.topics.bulkGet(reviews.map((r) => r.topicId))
+    const subjects = await db.subjects.bulkGet(topics.map((t) => t?.subjectId ?? ''))
+    return reviews
+      .map((review, i) => ({ review, topic: topics[i], subject: subjects[i] }))
+      .filter((x): x is { review: Review; topic: Topic; subject: Subject } => !!x.topic && !!x.subject && !x.subject.archived)
+      .sort((a, b) => a.review.dueDate.localeCompare(b.review.dueDate))
+  }, [todayISO])
+
+/** Próxima revisão pendente de cada tópico da matéria, por id do tópico. */
+export const useNextReviews = (subjectId: string | undefined) =>
+  useLiveQuery(async () => {
+    const next = new Map<string, Review>()
+    if (!subjectId) return next
+    const topicIds = await db.topics.where('subjectId').equals(subjectId).primaryKeys()
+    const reviews = await db.reviews.where('topicId').anyOf(topicIds).toArray()
+    for (const r of reviews) {
+      if (r.doneAt) continue
+      const current = next.get(r.topicId)
+      if (!current || r.dueDate < current.dueDate) next.set(r.topicId, r)
+    }
+    return next
+  }, [subjectId])

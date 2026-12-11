@@ -63,7 +63,7 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 - [ ] PWA instalável e offline
 
 ### v2
-- [ ] Revisão espaçada (1, 7 e 30 dias após concluir um tópico)
+- [x] Revisão espaçada (1, 7 e 30 dias após concluir um tópico)
 - [ ] Estatísticas: horas por matéria, heatmap, evolução dos acertos
 - [ ] Notificações e lembretes
 

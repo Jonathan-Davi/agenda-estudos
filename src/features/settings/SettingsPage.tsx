@@ -19,6 +19,7 @@ const TABLE_LABELS: Record<string, string> = {
   sessions: 'Sessões de estudo',
   questionLogs: 'Registros de questões',
   reviews: 'Revisões',
+  flashcards: 'Cartões',
 }
 
 export function SettingsPage() {

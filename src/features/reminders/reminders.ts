@@ -36,6 +36,8 @@ export interface ReminderInput {
   deadlines: Deadline[]
   /** Quantas revisões estão pendentes hoje (incluindo atrasadas). */
   reviewsDue: number
+  /** Quantos cartões estão para estudar hoje (incluindo atrasados). */
+  cardsDue?: number
   subjects: Map<string, Subject>
   topics: Map<string, Topic>
   /** Chaves dos avisos já enviados. */
@@ -93,6 +95,7 @@ function dailySummary(input: ReminderInput, todayISO: string): Reminder | null {
     lines.push(`${blocks.length} ${blocks.length === 1 ? 'bloco planejado' : 'blocos planejados'} (${formatMinutes(total)})`)
   }
   if (input.reviewsDue) lines.push(`${input.reviewsDue} ${input.reviewsDue === 1 ? 'revisão' : 'revisões'}`)
+  if (input.cardsDue) lines.push(`${input.cardsDue} ${input.cardsDue === 1 ? 'cartão' : 'cartões'}`)
   for (const d of input.deadlines.filter((d) => !d.done).sort((a, b) => a.date.localeCompare(b.date))) {
     if (d.date === todayISO) lines.push(`Hoje: ${d.title}`)
     else if (d.date === tomorrowISO) lines.push(`Amanhã: ${d.title}`)

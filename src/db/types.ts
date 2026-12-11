@@ -73,3 +73,27 @@ export interface Review {
   dueDate: string
   doneAt?: string
 }
+
+/**
+ * Cartão de pergunta e resposta, com repetição espaçada: cada vez que é estudado,
+ * a resposta (errei / lembrei / fácil) decide quantos dias até ele voltar.
+ */
+export interface Flashcard {
+  id: string
+  subjectId: string
+  topicId?: string
+  front: string
+  back: string
+  createdAt: string
+  /** Dia em que o cartão volta para estudo ('YYYY-MM-DD'). */
+  dueDate: string
+  /** Intervalo atual em dias; 0 enquanto o cartão é novo ou acabou de ser errado. */
+  intervalDays: number
+  /** Multiplicador do intervalo: cai quando você erra, sobe quando acha fácil. */
+  ease: number
+  /** Quantas vezes você lembrou (lembrei ou fácil). */
+  reps: number
+  /** Quantas vezes errou um cartão que já sabia. */
+  lapses: number
+  lastReviewedAt?: string
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { format, startOfWeek } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { ChevronLeft, Pencil, Plus } from 'lucide-react'
@@ -11,11 +11,12 @@ import { formatMinutes, percent } from '@/lib/format'
 import type { StudySession } from '@/db/types'
 import { QuestionsPanel } from '@/features/questions/QuestionsPanel'
 import { QuestionLogDialog } from '@/features/questions/QuestionLogDialog'
+import { FlashcardsPanel } from '@/features/flashcards/FlashcardsPanel'
 import { SubjectFormDialog } from './SubjectFormDialog'
 import { TopicList } from './TopicList'
 import { TrackTag } from './TrackTag'
 
-type Tab = 'topics' | 'questions' | 'sessions'
+type Tab = 'topics' | 'questions' | 'cards' | 'sessions'
 
 export function SubjectDetailPage() {
   const { id } = useParams()
@@ -25,7 +26,9 @@ export function SubjectDetailPage() {
   const topics = useTopics(id)
   const logs = useQuestionLogs(id)
   const sessions = useSubjectSessions(id)
-  const [tab, setTab] = useState<Tab>('topics')
+  // ?aba=cartoes abre direto na aba de cartões (ao voltar do estudo).
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(params.get('aba') === 'cartoes' ? 'cards' : 'topics')
   const [editing, setEditing] = useState(false)
   const [loggingQuestions, setLoggingQuestions] = useState(false)
 
@@ -98,6 +101,7 @@ export function SubjectDetailPage() {
           options={[
             { value: 'topics', label: 'Tópicos' },
             { value: 'questions', label: 'Questões' },
+            { value: 'cards', label: 'Cartões' },
             { value: 'sessions', label: 'Sessões' },
           ]}
         />
@@ -107,6 +111,7 @@ export function SubjectDetailPage() {
       {tab === 'questions' && (
         <QuestionsPanel logs={logs ?? []} topics={topics ?? []} onRegister={() => setLoggingQuestions(true)} />
       )}
+      {tab === 'cards' && <FlashcardsPanel subjectId={subject.id} topics={topics ?? []} />}
       {tab === 'sessions' && <SessionHistory sessions={sessions ?? []} />}
 
       <SubjectFormDialog

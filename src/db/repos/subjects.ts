@@ -18,7 +18,7 @@ export function archiveSubject(id: string, archived = true) {
   return db.subjects.update(id, { archived })
 }
 
-/** Apaga a matéria e todo o histórico dela (tópicos, prazos, blocos, sessões, questões, revisões). */
+/** Apaga a matéria e todo o histórico dela (tópicos, prazos, blocos, sessões, questões, revisões, cartões). */
 export function deleteSubject(id: string) {
   return db.transaction('rw', db.tables, () => deleteSubjectsCascade([id]))
 }
@@ -34,6 +34,7 @@ export async function deleteSubjectsCascade(subjectIds: string[]) {
     db.blocks.where('subjectId').anyOf(subjectIds).delete(),
     db.sessions.where('subjectId').anyOf(subjectIds).delete(),
     db.questionLogs.where('subjectId').anyOf(subjectIds).delete(),
+    db.flashcards.where('subjectId').anyOf(subjectIds).delete(),
   ])
   await db.subjects.bulkDelete(subjectIds)
 }

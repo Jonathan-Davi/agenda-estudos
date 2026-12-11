@@ -50,9 +50,13 @@ export function cycleTopicStatus(id: string) {
   })
 }
 
+/** Apaga o tópico e as revisões dele. Os cartões continuam na matéria, sem tópico. */
 export function deleteTopic(id: string) {
-  return db.transaction('rw', db.topics, db.reviews, async () => {
+  return db.transaction('rw', db.topics, db.reviews, db.flashcards, async () => {
     await db.reviews.where('topicId').equals(id).delete()
+    await db.flashcards.where('topicId').equals(id).modify((c) => {
+      delete c.topicId
+    })
     await db.topics.delete(id)
   })
 }

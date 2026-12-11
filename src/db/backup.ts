@@ -11,6 +11,7 @@ export const BACKUP_TABLES = [
   'sessions',
   'questionLogs',
   'reviews',
+  'flashcards',
 ] as const
 
 type TableName = (typeof BACKUP_TABLES)[number]

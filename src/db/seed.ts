@@ -3,7 +3,7 @@ import { isoDaysFromToday, toISODate } from '@/lib/dates'
 import { REVIEW_INTERVALS } from './repos/reviews'
 import { TRACK_COLORS } from '@/lib/colors'
 import { db, newId } from './schema'
-import type { Deadline, QuestionLog, Review, ScheduleBlock, StudySession, Subject, Topic, Track } from './types'
+import type { Deadline, Flashcard, QuestionLog, Review, ScheduleBlock, StudySession, Subject, Topic, Track } from './types'
 
 /** Apaga todos os registros de todas as tabelas. */
 export function clearAllData() {
@@ -170,5 +170,28 @@ export async function seedExampleData() {
     await db.blocks.bulkAdd(blocks)
     await db.sessions.bulkAdd(sessions)
     await db.questionLogs.bulkAdd(questionLogs)
+
+    // Cartões: alguns para hoje (novos ou vencidos), outros mais adiante.
+    const card = (s: Subject, front: string, back: string, dueIn: number, intervalDays: number): Flashcard => ({
+      id: newId(),
+      subjectId: s.id,
+      front,
+      back,
+      createdAt: subDays(new Date(), 20).toISOString(),
+      dueDate: isoDaysFromToday(dueIn),
+      intervalDays,
+      ease: 2.5,
+      reps: intervalDays > 0 ? 2 : 0,
+      lapses: 0,
+    })
+    await db.flashcards.bulkAdd([
+      card(portugues, 'Crase antes de palavra masculina?', 'Não há crase, salvo quando subentendida a expressão "à moda de" (ex.: sapato à Luís XV).', 0, 0),
+      card(portugues, 'Crase antes de verbo?', 'Nunca: "começou a estudar".', 0, 6),
+      card(portugues, 'Uso de "porquê" (junto e com acento)', 'Substantivo, vem com artigo: "Não sei o porquê da demora".', 3, 7),
+      card(constitucional, 'Quais são os fundamentos da República (art. 1º)?', 'Soberania, cidadania, dignidade da pessoa humana, valores sociais do trabalho e da livre iniciativa, pluralismo político (SoCiDiVaPlu).', 0, 0),
+      card(constitucional, 'Remédio constitucional para proteger a liberdade de locomoção', 'Habeas corpus (art. 5º, LXVIII).', -1, 3),
+      card(constitucional, 'Prazo para impetrar mandado de segurança', '120 dias da ciência do ato impugnado.', 10, 15),
+      card(administrativo, 'Princípios expressos da Administração (art. 37)', 'Legalidade, impessoalidade, moralidade, publicidade e eficiência (LIMPE).', 0, 0),
+    ])
   })
 }

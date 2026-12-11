@@ -69,7 +69,7 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 - [x] Tempos do Pomodoro configuráveis (Ajustes)
 - [x] Versão do app e "Procurar atualização" nos Ajustes
 - [x] Revisões para tópicos concluídos antes da v2 (as atrasadas viram uma só, para hoje)
-- [ ] Flashcards
+- [x] Flashcards por matéria (repetição espaçada estilo Anki simplificado: errei / lembrei / fácil; criar um a um ou colando vários)
 
 ### Talvez
 - Sincronização na nuvem

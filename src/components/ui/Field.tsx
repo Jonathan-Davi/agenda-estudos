@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type ComponentProps } from 'react'
 
 const controlClass =
   'w-full rounded-xl border border-border bg-surface-2 px-3 text-[15px] text-text placeholder:text-muted focus:border-muted focus:outline-none disabled:opacity-50'
@@ -31,6 +31,6 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...props} className={`${controlClass} h-11 ${props.className ?? ''}`} />
 }
 
-export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextArea(props: ComponentProps<'textarea'>) {
   return <textarea {...props} className={`${controlClass} py-2.5 leading-relaxed ${props.className ?? ''}`} />
 }

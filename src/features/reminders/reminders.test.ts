@@ -58,17 +58,18 @@ describe('resumo do dia', () => {
     done,
   })
 
-  it('sai a partir do horário, com blocos, revisões e prazos de hoje e amanhã', () => {
+  it('sai a partir do horário, com blocos, revisões, cartões e prazos de hoje e amanhã', () => {
     const base = {
       settings,
       blocks: [block('b1', '08:30', '09:15'), block('b2', '14:00', '15:30')],
       reviewsDue: 2,
+      cardsDue: 1,
       deadlines: [deadline('P2 de Cálculo', '2026-12-12'), deadline('Lista 3', TODAY), deadline('Feito', TODAY, true)],
     }
     expect(dueReminders(input({ ...base, now: at('07:59') }))).toEqual([])
     const [r] = dueReminders(input({ ...base, now: at('08:00') }))
     expect(r.key).toBe(`resumo:${TODAY}`)
-    expect(r.body).toBe('2 blocos planejados (2h15)\n2 revisões\nHoje: Lista 3\nAmanhã: P2 de Cálculo')
+    expect(r.body).toBe('2 blocos planejados (2h15)\n2 revisões\n1 cartão\nHoje: Lista 3\nAmanhã: P2 de Cálculo')
   })
 
   it('dia vazio: marca como resolvido sem mostrar nada', () => {

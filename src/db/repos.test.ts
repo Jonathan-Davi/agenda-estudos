@@ -114,6 +114,7 @@ describe('exclusão em cascata', () => {
       sessions: 1,
       questionLogs: 1,
       reviews: 1,
+      flashcards: 0,
     })
     expect((await db.subjects.toArray())[0].id).toBe(other)
   })

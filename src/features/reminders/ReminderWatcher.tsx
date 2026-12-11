@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { addDays } from 'date-fns'
-import { useBlocks, useDeadlines, useDueReviews, useSubjects, useTopicsByIds } from '@/db/hooks'
+import { useBlocks, useDeadlines, useDueFlashcards, useDueReviews, useSubjects, useTopicsByIds } from '@/db/hooks'
 import { toISODate } from '@/lib/dates'
 import { useNow } from '@/lib/useNow'
 import { useReminderStore } from '@/stores/reminderStore'
@@ -27,17 +27,19 @@ function Watcher() {
   const blocks = useBlocks(todayISO)
   const deadlines = useDeadlines(todayISO, tomorrowISO)
   const reviews = useDueReviews(todayISO)
+  const cards = useDueFlashcards(todayISO)
   const subjects = useSubjects({ includeArchived: true })
   const topics = useTopicsByIds((blocks ?? []).flatMap((b) => (b.topicId ? [b.topicId] : [])))
 
   // Dados mais recentes para o conferidor, que roda fora do ciclo de renderização.
   const data = useRef<Omit<ReminderInput, 'now' | 'settings' | 'sent'> | null>(null)
   data.current =
-    blocks && deadlines && reviews && subjects && topics
+    blocks && deadlines && reviews && cards && subjects && topics
       ? {
           blocks,
           deadlines: deadlines.filter((d) => !d.done),
           reviewsDue: reviews.length,
+          cardsDue: cards.length,
           subjects: new Map(subjects.map((s) => [s.id, s])),
           topics,
         }
@@ -65,7 +67,7 @@ function Watcher() {
       document.removeEventListener('visibilitychange', check)
     }
     // Confere de novo quando os dados mudam (ex.: um bloco novo para daqui a pouco).
-  }, [blocks, deadlines, reviews])
+  }, [blocks, deadlines, reviews, cards])
 
   return null
 }

@@ -15,6 +15,7 @@ import { useTimerStore } from '@/stores/timerStore'
 import { displayMs, formatClock, isIdle, isRunning } from '@/features/timer/timerMachine'
 import { TrackTag } from '@/features/subjects/TrackTag'
 import { DueReviews } from '@/features/reviews/DueReviews'
+import { DueFlashcards } from '@/features/flashcards/DueFlashcards'
 import { allocateBlocks, computeStreak, currentOrNextBlock, nextEventPerTrack, sessionDay } from './todayStats'
 
 /** Até quantos dias para trás a sequência de estudo é procurada. */
@@ -202,6 +203,8 @@ export function TodayPage() {
       </button>
 
       <DueReviews todayISO={todayISO} />
+
+      <DueFlashcards todayISO={todayISO} />
 
       <section className="flex flex-col gap-2.5">
         <div className="flex items-baseline justify-between">

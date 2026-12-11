@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './schema'
-import type { Review, Subject, Topic } from './types'
+import type { Flashcard, Review, Subject, Topic } from './types'
 
 /**
  * Hooks de leitura. Todos reagem a mudanças no banco: quando um repositório grava algo,
@@ -130,3 +130,26 @@ export const useNextReviews = (subjectId: string | undefined) =>
 /** Registros de questões entre duas datas 'YYYY-MM-DD' (inclusive), de todas as matérias. */
 export const useQuestionLogsBetween = (from: string, to: string) =>
   useLiveQuery(() => db.questionLogs.where('date').between(from, to, true, true).toArray(), [from, to])
+
+/** Cartões da matéria, do mais novo para o mais antigo. */
+export const useFlashcards = (subjectId: string | undefined) =>
+  useLiveQuery(
+    async () => (subjectId ? (await db.flashcards.where('subjectId').equals(subjectId).sortBy('createdAt')).reverse() : []),
+    [subjectId],
+  )
+
+/**
+ * Cartões para estudar até `todayISO` (inclusive os atrasados), de uma matéria ou de todas,
+ * com a matéria de cada um. Ignora matérias arquivadas. Os mais atrasados vêm primeiro.
+ */
+export const useDueFlashcards = (todayISO: string, subjectId?: string) =>
+  useLiveQuery(async () => {
+    let cards = await db.flashcards.where('dueDate').belowOrEqual(todayISO).toArray()
+    if (subjectId) cards = cards.filter((c) => c.subjectId === subjectId)
+    const subjects = await db.subjects.bulkGet([...new Set(cards.map((c) => c.subjectId))])
+    const byId = new Map(subjects.filter((s): s is Subject => !!s && !s.archived).map((s) => [s.id, s]))
+    return cards
+      .filter((c) => byId.has(c.subjectId))
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.createdAt.localeCompare(b.createdAt))
+      .map((card) => ({ card, subject: byId.get(card.subjectId)! })) satisfies { card: Flashcard; subject: Subject }[]
+  }, [todayISO, subjectId])

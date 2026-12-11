@@ -8,6 +8,7 @@ import { SubjectDetailPage } from '@/features/subjects/SubjectDetailPage'
 import { TimerPage } from '@/features/timer/TimerPage'
 import { StatsPage } from '@/features/stats/StatsPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { StudyPage } from '@/features/flashcards/StudyPage'
 
 export const router = createBrowserRouter([
   {
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
       { path: 'timer', element: <TimerPage /> },
       { path: 'stats', element: <StatsPage /> },
       { path: 'ajustes', element: <SettingsPage /> },
+      { path: 'cartoes', element: <StudyPage /> },
     ],
   },
 ])

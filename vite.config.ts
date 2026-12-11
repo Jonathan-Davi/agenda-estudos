@@ -26,6 +26,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // Os subconjuntos de fonte para outros alfabetos nunca são baixados em pt-BR; não vale a pena guardá-los offline.
         globIgnores: ['**/*{cyrillic,greek,vietnamese}*.woff2'],
+        // Abre o app ao tocar numa notificação (lembretes e timer).
+        importScripts: ['sw-notifications.js'],
       },
       devOptions: { enabled: true },
     }),

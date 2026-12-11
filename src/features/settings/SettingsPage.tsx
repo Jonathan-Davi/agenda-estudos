@@ -6,6 +6,7 @@ import { useTableCounts } from '@/db/hooks'
 import { clearAllData, seedExampleData } from '@/db/seed'
 import { requestPersistentStorage } from '@/db/persist'
 import { BackupSection } from './BackupSection'
+import { ReminderSection } from './ReminderSection'
 
 const TABLE_LABELS: Record<string, string> = {
   tracks: 'Trilhas',
@@ -99,6 +100,8 @@ export function SettingsPage() {
             <p className="mt-2 text-[13px] text-muted">Disponível só com o app vazio.</p>
           )}
         </section>
+
+        <ReminderSection />
 
         <BackupSection busy={busy} isEmpty={isEmpty} run={run} />
 

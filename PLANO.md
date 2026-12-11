@@ -65,7 +65,7 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 ### v2
 - [x] Revisão espaçada (1, 7 e 30 dias após concluir um tópico)
 - [x] Estatísticas: horas por matéria, heatmap, evolução dos acertos
-- [ ] Notificações e lembretes
+- [x] Notificações e lembretes (aviso de bloco e resumo do dia; só com o app aberto ou em segundo plano, porque não há servidor de push)
 
 ### Talvez
 - Flashcards

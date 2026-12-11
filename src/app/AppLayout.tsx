@@ -3,6 +3,7 @@ import { BookOpen, CalendarDays, ChartColumn, House, Timer, type LucideIcon } fr
 import { UpdatePrompt } from './UpdatePrompt'
 import { ErrorBanner } from './ErrorBanner'
 import { TimerWatcher } from '@/features/timer/TimerWatcher'
+import { ReminderWatcher } from '@/features/reminders/ReminderWatcher'
 
 const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Hoje', icon: House },
@@ -44,6 +45,7 @@ export function AppLayout() {
       <UpdatePrompt />
       <ErrorBanner />
       <TimerWatcher />
+      <ReminderWatcher />
     </div>
   )
 }

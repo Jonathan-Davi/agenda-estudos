@@ -38,7 +38,7 @@ export function FlashcardsPanel({ subjectId, topics }: { subjectId: string; topi
       </div>
 
       {cards.length === 0 ? (
-        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">
+        <p className="rounded-xl border border-border bg-surface-2 p-4 text-sm text-muted">
           Cartões são perguntas e respostas para memorizar (prazos, artigos de lei, fórmulas). Você estuda os do dia e,
           conforme acerta, eles voltam em intervalos cada vez maiores.
         </p>
@@ -48,7 +48,7 @@ export function FlashcardsPanel({ subjectId, topics }: { subjectId: string; topi
             <li key={c.id}>
               <button
                 onClick={() => setEditing(c)}
-                className="flex w-full flex-col gap-0.5 rounded-xl bg-surface-2 px-3.5 py-3 text-left hover:bg-surface-3"
+                className="flex w-full flex-col gap-0.5 rounded-xl border border-border bg-surface-2 px-3.5 py-3 text-left hover:bg-surface-3"
               >
                 <span className="line-clamp-2 text-[15px] font-medium">{c.front}</span>
                 <span className="line-clamp-1 text-[13px] text-muted">{c.back}</span>

@@ -66,7 +66,7 @@ export function SettingsPage() {
       <PageHeader title="Ajustes" />
 
       <div className="flex flex-col gap-4">
-        <section className="rounded-2xl bg-surface p-4">
+        <section className="rounded-2xl border border-border bg-surface p-4">
           <h2 className="mb-3 font-display text-lg font-semibold">Dados salvos neste aparelho</h2>
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
             {Object.entries(TABLE_LABELS).map(([table, label]) => (
@@ -93,13 +93,13 @@ export function SettingsPage() {
           </p>
         </section>
 
-        <section className="rounded-2xl bg-surface p-4">
+        <section className="rounded-2xl border border-border bg-surface p-4">
           <h2 className="mb-1 font-display text-lg font-semibold">Dados de exemplo</h2>
           <p className="mb-3 text-sm text-muted">
             Carrega duas trilhas (faculdade e concurso) com matérias, tópicos, agenda e histórico, para testar o app.
           </p>
           <button
-            className="min-h-11 rounded-xl bg-text px-4 text-sm font-semibold text-bg disabled:opacity-40"
+            className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-40"
             disabled={busy || !isEmpty}
             onClick={() => run(seedExampleData, 'Dados de exemplo carregados.')}
           >

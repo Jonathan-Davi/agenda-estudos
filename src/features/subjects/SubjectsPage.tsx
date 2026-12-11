@@ -42,7 +42,7 @@ export function SubjectsPage() {
       />
 
       {tracks.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-5">
+        <div className="flex flex-col items-start gap-3 rounded-2xl border border-border bg-surface p-5">
           <h2 className="m-0 font-display text-lg font-semibold">Comece por uma trilha</h2>
           <p className="m-0 text-sm text-muted">
             Uma trilha agrupa as matérias de um objetivo, como o semestre da faculdade ou um concurso.
@@ -186,7 +186,7 @@ function TrackSection({ track, subjects, counts, collapsed, onToggle, onEdit, on
               <Link
                 key={s.id}
                 to={`/materias/${s.id}`}
-                className={`flex items-center gap-3 rounded-2xl bg-surface-2 p-3.5 transition-colors hover:bg-surface ${
+                className={`flex items-center gap-3 rounded-2xl border border-border bg-surface-2 p-3.5 transition-colors hover:bg-surface ${
                   s.archived ? 'opacity-50' : ''
                 }`}
               >

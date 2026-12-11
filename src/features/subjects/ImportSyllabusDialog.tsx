@@ -46,7 +46,7 @@ function ImportForm({ subjectId, onDone }: { subjectId: string; onDone: () => vo
       </Field>
 
       {lines.length > 0 && (
-        <div className="rounded-xl bg-surface-2 p-3 text-sm">
+        <div className="rounded-xl border border-border bg-surface-2 p-3 text-sm">
           <p className="m-0 mb-2 font-semibold">
             {lines.length} {lines.length === 1 ? 'tópico será adicionado' : 'tópicos serão adicionados'}
           </p>

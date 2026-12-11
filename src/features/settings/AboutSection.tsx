@@ -31,7 +31,7 @@ export function AboutSection() {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
       <div className="flex flex-col gap-1">
         <h2 className="m-0 font-display text-lg font-semibold">Versão do app</h2>
         <p className="m-0 text-sm text-muted">

@@ -1,20 +1,29 @@
 @import '@fontsource-variable/inter';
-@import '@fontsource-variable/space-grotesk';
 @import 'tailwindcss';
 
 @theme {
+  /* Visual "Noite de estudo": quase preto, bordas finas e um só roxo de destaque. */
   --font-sans: 'Inter Variable', system-ui, sans-serif;
-  --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
+  --font-display: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
 
-  --color-bg: #14161b;
-  --color-nav: #181a20;
-  --color-surface: #1e2129;
-  --color-surface-2: #1a1d24;
-  --color-surface-3: #2c303a;
-  --color-border: #262a33;
-  --color-text: #ecedef;
-  --color-text-2: #c9cdd4;
-  --color-muted: #9aa0aa;
+  --color-bg: #08090c;
+  --color-nav: #0b0c0f;
+  --color-surface: #0f1011;
+  --color-surface-2: #121315;
+  --color-surface-3: #1c1d21;
+  --color-border: #23252a;
+  --color-border-strong: #34343a;
+  --color-text: #f7f8f8;
+  --color-text-2: #d0d6e0;
+  --color-muted: #8a8f98;
+  --color-faint: #62666d;
+  --color-accent: #6d5ee8;
+  --color-accent-hover: #7d6ff0;
+  --color-accent-text: #a99cff;
+  --color-hero: #15132b;
+  --color-hero-border: #2e2a55;
+  --color-hero-track: #2a2748;
   --color-success: #7bc8a4;
   --color-faculdade: #7fb2ff;
   --color-concurso: #f2a65a;
@@ -33,4 +42,14 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Títulos com letras mais juntas, como no Linear. */
+.font-display {
+  letter-spacing: -0.025em;
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-accent-text) 60%, transparent);
+  outline-offset: 2px;
 }

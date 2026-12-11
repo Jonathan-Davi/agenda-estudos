@@ -43,13 +43,13 @@ export function TopicList({ subjectId, color, topics }: TopicListProps) {
       </div>
 
       {topics.length === 0 && (
-        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">
+        <p className="rounded-xl border border-border bg-surface-2 p-4 text-sm text-muted">
           Nenhum tópico ainda. Adicione abaixo ou cole o conteúdo do edital em "Importar do edital".
         </p>
       )}
 
       {topics.map((t) => (
-        <div key={t.id} className="flex items-center gap-1 rounded-xl bg-surface-2 pr-3">
+        <div key={t.id} className="flex items-center gap-1 rounded-xl border border-border bg-surface-2 pr-3">
           <button
             onClick={() => cycleTopicStatus(t.id)}
             aria-label={`${t.title}: ${STATUS_LABEL[t.status]}. Mudar para ${STATUS_LABEL[NEXT_STATUS[t.status]]}`}

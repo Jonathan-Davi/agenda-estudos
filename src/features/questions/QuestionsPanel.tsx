@@ -29,7 +29,7 @@ export function QuestionsPanel({ logs, topics, onRegister }: QuestionsPanelProps
       </Button>
 
       {logs.length === 0 ? (
-        <p className="m-0 rounded-xl bg-surface-2 p-4 text-sm text-muted">
+        <p className="m-0 rounded-xl border border-border bg-surface-2 p-4 text-sm text-muted">
           Nenhuma questão registrada. Depois de resolver uma lista, registre quantas fez e quantas acertou para acompanhar o
           aproveitamento por tópico.
         </p>
@@ -41,7 +41,7 @@ export function QuestionsPanel({ logs, topics, onRegister }: QuestionsPanelProps
               {byTopic.map((a) => {
                 const p = percent(a.correct, a.total)
                 return (
-                  <div key={a.topicId ?? 'sem-topico'} className="flex flex-col gap-1.5 rounded-xl bg-surface-2 px-3.5 py-3">
+                  <div key={a.topicId ?? 'sem-topico'} className="flex flex-col gap-1.5 rounded-xl border border-border bg-surface-2 px-3.5 py-3">
                     <div className="flex items-baseline gap-3 text-sm">
                       <span className="min-w-0 flex-1 truncate">
                         {a.topicId ? (topicTitle.get(a.topicId) ?? 'Tópico apagado') : 'Sem tópico'}
@@ -63,7 +63,7 @@ export function QuestionsPanel({ logs, topics, onRegister }: QuestionsPanelProps
           <section className="flex flex-col gap-1.5">
             <h3 className="m-0 mb-0.5 text-[13px] font-medium text-muted">Histórico</h3>
             {history.map((l) => (
-              <div key={l.id} className="flex items-center gap-3 rounded-xl bg-surface-2 py-1 pr-1 pl-3.5 text-sm">
+              <div key={l.id} className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 py-1 pr-1 pl-3.5 text-sm">
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-text-2">{formatShortDate(l.date)}</span>
                   {l.topicId && <span className="truncate text-xs text-muted">{topicTitle.get(l.topicId) ?? 'Tópico apagado'}</span>}

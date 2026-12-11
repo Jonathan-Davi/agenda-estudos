@@ -8,7 +8,7 @@ import type { HeatCell, WeekAccuracy } from './statsCalc'
 import { HEAT_LEVELS } from './statsCalc'
 
 /** Cor única das séries de uma só medida (tempo por dia, acertos). */
-const SERIES = '#7FB2FF'
+const SERIES = '#A99CFF'
 /** Escala do mapa de calor: um só tom, do mais fraco ao mais forte (validada contra o fundo escuro). */
 export const HEAT_COLORS = ['#2C303A', '#365A4B', '#467D65', '#5EA383', '#86D3AE'] as const
 
@@ -17,7 +17,7 @@ const shortDay = (iso: string) => format(parseISODate(iso), 'EEEEEE, d MMM', { l
 /** Cartão de seção com título e uma linha de leitura (valor do item tocado ou resumo). */
 export function ChartCard({ title, readout, children }: { title: string; readout?: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
       <div className="flex flex-col gap-0.5">
         <h2 className="m-0 font-display text-base font-semibold">{title}</h2>
         {readout !== undefined && (

@@ -33,7 +33,7 @@ export function TimerPage() {
   const pomodoro = timer.mode === 'pomodoro'
   const shown = displayMs(timer, now, settings)
   const elapsed = elapsedMs(timer, now)
-  const color = timer.phase === 'break' ? '#7BC8A4' : (subject?.color ?? '#9AA0AA')
+  const color = timer.phase === 'break' ? '#7BC8A4' : (subject?.color ?? '#6D5EE8')
   // Pomodoro: anel esvazia com o tempo restante. Livre: dá uma volta por hora.
   const progress = pomodoro ? shown / phaseDurationMs(timer, settings) : (elapsed % 3_600_000) / 3_600_000
   const phaseLabel = timer.phase === 'break' ? 'Pausa' : running ? 'Foco' : idle ? 'Pronto' : 'Pausado'
@@ -54,7 +54,7 @@ export function TimerPage() {
     return (
       <>
         <PageHeader title="Timer" />
-        <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-5">
+        <div className="flex flex-col items-start gap-3 rounded-2xl border border-border bg-surface p-5">
           <p className="m-0 text-sm text-muted">Para registrar o tempo de estudo, crie uma matéria primeiro.</p>
           <Link to="/materias" className={buttonClass('primary')}>
             Ir para Matérias
@@ -120,7 +120,7 @@ export function TimerPage() {
 
       <div className="relative size-60 self-center" role="timer" aria-label={`${phaseLabel}: ${formatClock(shown, pomodoro)}`}>
         <svg width="240" height="240" viewBox="0 0 240 240" className="absolute inset-0 -rotate-90" aria-hidden="true">
-          <circle cx="120" cy="120" r={RING_R} fill="none" stroke="#232731" strokeWidth="12" />
+          <circle cx="120" cy="120" r={RING_R} fill="none" stroke="#1c1d21" strokeWidth="12" />
           <circle
             // Nova chave a cada troca de fase/modo: o anel pula para o valor novo em vez de animar a volta inteira.
             key={`${timer.mode}-${timer.phase}-${idle}`}
@@ -159,7 +159,7 @@ export function TimerPage() {
           aria-label={running ? 'Pausar' : idle ? 'Começar' : 'Retomar'}
           onClick={running ? store.pause : handleStart}
           disabled={!canStart}
-          className="flex size-19 items-center justify-center rounded-full bg-text text-bg disabled:opacity-30"
+          className="flex size-19 items-center justify-center rounded-full bg-accent text-white hover:bg-accent-hover disabled:opacity-30"
         >
           {running ? <Pause size={28} fill="currentColor" aria-hidden="true" /> : <Play size={28} fill="currentColor" className="ml-1" aria-hidden="true" />}
         </button>
@@ -216,7 +216,7 @@ function TodaySessions() {
       {[...sessions].reverse().map((s) => {
         const subj = byId.get(s.subjectId)
         return (
-          <div key={s.id} className="flex items-center gap-3 rounded-xl bg-surface-2 py-1 pr-1 pl-3">
+          <div key={s.id} className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 py-1 pr-1 pl-3">
             <span className="size-2 rounded-full" style={{ background: subj?.color ?? '#9AA0AA' }} aria-hidden="true" />
             <span className="flex-1 truncate text-sm">{subj?.name ?? 'Matéria apagada'}</span>
             <span className="text-[13px] text-muted">{formatMinutes(s.durationMinutes)}</span>

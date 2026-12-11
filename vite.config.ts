@@ -33,8 +33,8 @@ export default defineConfig({
         lang: 'pt-BR',
         start_url: '/',
         display: 'standalone',
-        background_color: '#14161B',
-        theme_color: '#14161B',
+        background_color: '#08090C',
+        theme_color: '#08090C',
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],

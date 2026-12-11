@@ -13,7 +13,7 @@ export function AppError() {
       <p className="m-0 text-sm text-text-2">
         O app encontrou um erro ao abrir esta tela. Seus dados continuam salvos no aparelho.
       </p>
-      <pre className="m-0 overflow-x-auto rounded-xl bg-surface p-3.5 text-xs whitespace-pre-wrap text-muted">{message}</pre>
+      <pre className="m-0 overflow-x-auto rounded-xl border border-border bg-surface p-3.5 text-xs whitespace-pre-wrap text-muted">{message}</pre>
       <div className="flex flex-wrap gap-2">
         <button className={buttonClass('primary')} onClick={() => location.reload()}>
           Recarregar

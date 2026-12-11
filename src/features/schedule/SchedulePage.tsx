@@ -70,14 +70,14 @@ export function SchedulePage() {
             <button
               aria-label="Semana anterior"
               onClick={() => selectDay(toISODate(addWeeks(selected, -1)))}
-              className="flex size-11 items-center justify-center rounded-xl bg-surface hover:bg-surface-3"
+              className="flex size-11 items-center justify-center rounded-xl border border-border bg-surface hover:bg-surface-3"
             >
               <ChevronLeft size={18} aria-hidden="true" />
             </button>
             <button
               aria-label="Próxima semana"
               onClick={() => selectDay(toISODate(addWeeks(selected, 1)))}
-              className="flex size-11 items-center justify-center rounded-xl bg-surface hover:bg-surface-3"
+              className="flex size-11 items-center justify-center rounded-xl border border-border bg-surface hover:bg-surface-3"
             >
               <ChevronRight size={18} aria-hidden="true" />
             </button>
@@ -101,7 +101,7 @@ export function SchedulePage() {
               aria-pressed={isSelected}
               aria-label={`${format(day, "EEEE, d 'de' MMMM", { locale: ptBR })}${isToday ? ', hoje' : ''}${hasDeadline ? ', tem prazo' : ''}`}
               className={`flex flex-col items-center gap-1 rounded-xl py-2 transition-colors ${
-                isSelected ? 'bg-text text-bg' : 'bg-surface text-text hover:bg-surface-3'
+                isSelected ? 'bg-accent text-white' : 'bg-surface text-text hover:bg-surface-3'
               }`}
             >
               <span className={`text-[11px] font-medium ${isToday && !isSelected ? 'text-concurso' : ''}`}>
@@ -112,7 +112,7 @@ export function SchedulePage() {
                 {colors.map((c) => (
                   <span key={c} className="size-1.5 rounded-full" style={{ background: c }} />
                 ))}
-                {hasDeadline && <span className={`h-1.5 w-1.5 rotate-45 ${isSelected ? 'bg-bg' : 'bg-text'}`} />}
+                {hasDeadline && <span className={`h-1.5 w-1.5 rotate-45 ${isSelected ? 'bg-white' : 'bg-text'}`} />}
               </span>
             </button>
           )
@@ -137,7 +137,7 @@ export function SchedulePage() {
         ))}
 
         {dayBlocks.length === 0 && dayDeadlines.length === 0 && (
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 p-4">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-2 p-4">
             <span className="text-sm text-muted">Nada planejado para este dia.</span>
             <Button onClick={() => setBlockDialog({ open: true })}>
               <Plus size={16} aria-hidden="true" /> Bloco
@@ -187,7 +187,7 @@ export function SchedulePage() {
           </Button>
         </div>
         {listedDeadlines.length === 0 ? (
-          <p className="m-0 rounded-xl bg-surface-2 p-4 text-sm text-muted">
+          <p className="m-0 rounded-xl border border-border bg-surface-2 p-4 text-sm text-muted">
             Nenhuma prova, trabalho ou entrega nos próximos {UPCOMING_DAYS} dias.
           </p>
         ) : (
@@ -208,7 +208,7 @@ export function SchedulePage() {
       <button
         aria-label="Adicionar bloco de estudo"
         onClick={() => setBlockDialog({ open: true })}
-        className="fixed right-5 bottom-24 z-10 flex size-14 items-center justify-center rounded-2xl bg-text text-bg shadow-[0_8px_24px_rgba(0,0,0,0.4)] hover:bg-white md:bottom-8"
+        className="fixed right-5 bottom-24 z-10 flex size-14 items-center justify-center rounded-2xl bg-accent text-white shadow-[0_8px_24px_rgba(0,0,0,0.5)] hover:bg-accent-hover md:bottom-8"
       >
         <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
       </button>

@@ -39,7 +39,8 @@ export function TodayPage() {
   const topics = useTopicsByIds((blocks ?? []).flatMap((b) => (b.topicId ? [b.topicId] : [])))
   const timer = useTimerStore()
 
-  const dateLabel = format(new Date(now), "EEEE, d 'de' MMMM", { locale: ptBR })
+  // "Sexta, 11 de dezembro": sem o "-feira", para caber numa linha em maiúsculas.
+  const dateLabel = format(new Date(now), "EEEE, d 'de' MMMM", { locale: ptBR }).replace('-feira', '')
   const header = (
     <PageHeader
       title="Hoje"
@@ -48,7 +49,7 @@ export function TodayPage() {
         <Link
           to="/ajustes"
           aria-label="Ajustes"
-          className="flex size-11 items-center justify-center rounded-xl bg-surface text-text-2 hover:text-text"
+          className="flex size-11 items-center justify-center rounded-xl border border-border bg-surface text-text-2 hover:text-text"
         >
           <Settings size={20} aria-hidden="true" />
         </Link>
@@ -69,7 +70,7 @@ export function TodayPage() {
     return (
       <>
         {header}
-        <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-5">
+        <div className="flex flex-col items-start gap-3 rounded-2xl border border-border bg-surface p-5">
           <h2 className="m-0 font-display text-lg font-semibold">Bem-vindo à sua agenda de estudos</h2>
           <p className="m-0 text-sm text-muted">
             Comece cadastrando uma trilha (o semestre ou o concurso) e as matérias dela. Depois, planeje a semana na
@@ -123,7 +124,7 @@ export function TodayPage() {
                 role="img"
                 aria-label={`${streak} ${streak === 1 ? 'dia' : 'dias seguidos'} de estudo`}
                 title="Dias seguidos de estudo"
-                className="flex h-11 items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] font-semibold whitespace-nowrap"
+                className="flex h-11 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[13px] font-semibold whitespace-nowrap"
               >
                 <Flame size={16} className="text-concurso" aria-hidden="true" />
                 {streak} {streak === 1 ? 'dia' : 'dias'}
@@ -132,7 +133,7 @@ export function TodayPage() {
             <Link
               to="/ajustes"
               aria-label="Ajustes"
-              className="flex size-11 items-center justify-center rounded-xl bg-surface text-text-2 hover:text-text"
+              className="flex size-11 items-center justify-center rounded-xl border border-border bg-surface text-text-2 hover:text-text"
             >
               <Settings size={20} aria-hidden="true" />
             </Link>
@@ -143,7 +144,7 @@ export function TodayPage() {
       {events.length > 0 && (
         <div className="-mt-1 grid grid-cols-2 gap-2.5">
           {events.slice(0, 4).map((e) => (
-            <div key={e.track.id} className="flex min-w-0 flex-col gap-1 rounded-2xl bg-surface px-3.5 py-3">
+            <div key={e.track.id} className="flex min-w-0 flex-col gap-1 rounded-2xl border border-border bg-surface px-3.5 py-3">
               <div className="truncate leading-tight">
                 <TrackTag type={e.track.type}>{e.track.name}</TrackTag>
               </div>
@@ -156,15 +157,27 @@ export function TodayPage() {
         </div>
       )}
 
-      <section className="flex flex-col gap-2.5 rounded-2xl bg-surface p-4" aria-label="Tempo estudado hoje">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-sm text-text-2">Estudado hoje</span>
-          <span className="text-sm text-muted">
-            <strong className="font-display text-[22px] font-semibold text-text">{formatMinutes(studiedTotal)}</strong>
-            {plannedTotal > 0 && ` de ${formatMinutes(plannedTotal)}`}
-          </span>
+      <section
+        className="flex flex-col gap-3 rounded-2xl border border-hero-border bg-hero p-4"
+        aria-label="Tempo estudado hoje"
+      >
+        <div className="flex items-end justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[13px] text-text-2">Estudado hoje</span>
+            <span className="flex items-baseline gap-1.5">
+              <strong className="font-display text-[34px] leading-none font-semibold tracking-[-0.04em]">
+                {formatMinutes(studiedTotal)}
+              </strong>
+              {plannedTotal > 0 && <span className="text-sm text-muted">de {formatMinutes(plannedTotal)}</span>}
+            </span>
+          </div>
+          {plannedTotal > 0 && (
+            <span className="pb-1 text-[13px] font-medium text-accent-text tabular-nums">
+              {Math.min(100, Math.round((studiedTotal / plannedTotal) * 100))}%
+            </span>
+          )}
         </div>
-        <div className="flex h-2 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+        <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-hero-track" aria-hidden="true">
           {barTotal > 0 &&
             bySubject.map(([id, min]) => (
               <div key={id} style={{ width: `${(min / barTotal) * 100}%`, background: subjectById.get(id)?.color }} />
@@ -174,7 +187,7 @@ export function TodayPage() {
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
             {bySubject.map(([id, min]) => (
               <span key={id} className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full" style={{ background: subjectById.get(id)?.color }} />
+                <span className="size-2 rounded-[2px]" style={{ background: subjectById.get(id)?.color }} />
                 {subjectById.get(id)?.name ?? 'Matéria apagada'} {formatMinutes(min)}
               </span>
             ))}
@@ -208,14 +221,14 @@ export function TodayPage() {
 
       <section className="flex flex-col gap-2.5">
         <div className="flex items-baseline justify-between">
-          <h2 className="m-0 font-display text-lg font-semibold">Planejado para hoje</h2>
+          <h2 className="m-0 text-[11px] font-medium tracking-[0.08em] text-muted uppercase">Planejado para hoje</h2>
           <Link to="/agenda" className="text-[13px] text-muted hover:text-text">
             Ver agenda
           </Link>
         </div>
 
         {progress.length === 0 ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 p-4">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-2 p-4">
             <span className="text-sm text-muted">Nenhum bloco planejado para hoje.</span>
             <Button onClick={() => navigate('/agenda')}>Planejar</Button>
           </div>
@@ -226,13 +239,15 @@ export function TodayPage() {
             return (
               <div
                 key={b.id}
-                className={`flex items-center gap-3 rounded-2xl bg-surface-2 px-3.5 py-3 ${done ? 'opacity-60' : ''}`}
+                className={`flex items-center gap-3 rounded-2xl border border-border bg-surface-2 px-3.5 py-3 ${done ? 'opacity-60' : ''}`}
               >
                 <span className="w-1 self-stretch rounded" style={{ background: subj?.color ?? '#9AA0AA' }} aria-hidden="true" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-xs text-muted">
-                    {b.start} – {b.end}
-                    {isNow && !done && <span className="ml-2 font-semibold text-text">agora</span>}
+                    <span className="font-mono text-[11px]">
+                      {b.start} – {b.end}
+                    </span>
+                    {isNow && !done && <span className="ml-2 font-semibold text-accent-text">agora</span>}
                     {!done && studied > 0 && ` · ${formatMinutes(studied)} feitos`}
                   </span>
                   <span className="truncate text-[15px] font-semibold">{subj?.name ?? 'Matéria apagada'}</span>

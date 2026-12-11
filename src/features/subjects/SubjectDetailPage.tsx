@@ -127,7 +127,7 @@ export function SubjectDetailPage() {
 
 function Stat({ label, value, detail, valueClass = '' }: { label: string; value: string; detail: string; valueClass?: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl bg-surface p-3">
+    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-3">
       <span className="text-xs text-muted">{label}</span>
       <span className={`font-display text-[22px] leading-tight font-semibold ${valueClass}`}>{value}</span>
       <span className="truncate text-[11px] text-muted">{detail}</span>
@@ -140,7 +140,7 @@ function SessionHistory({ sessions }: { sessions: StudySession[] }) {
   return (
     <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
       {sessions.map((s) => (
-        <li key={s.id} className="flex items-center gap-3 rounded-xl bg-surface-2 px-3.5 py-3 text-sm">
+        <li key={s.id} className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 px-3.5 py-3 text-sm">
           <span className="flex-1 text-text-2">{format(new Date(s.startedAt), "EEEEEE, d MMM 'às' HH:mm", { locale: ptBR })}</span>
           <span className="text-xs text-muted">{s.type === 'pomodoro' ? 'Pomodoro' : 'Livre'}</span>
           <span className="w-14 text-right font-semibold tabular-nums">{formatMinutes(s.durationMinutes)}</span>
@@ -151,5 +151,5 @@ function SessionHistory({ sessions }: { sessions: StudySession[] }) {
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{text}</p>
+  return <p className="rounded-xl border border-border bg-surface-2 p-4 text-sm text-muted">{text}</p>
 }

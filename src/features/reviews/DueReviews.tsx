@@ -25,7 +25,7 @@ export function DueReviews({ todayISO }: { todayISO: string }) {
   return (
     <section className="flex flex-col gap-2.5" aria-labelledby="revisoes-hoje">
       <div className="flex items-baseline justify-between">
-        <h2 id="revisoes-hoje" className="m-0 font-display text-lg font-semibold">
+        <h2 id="revisoes-hoje" className="m-0 text-[11px] font-medium tracking-[0.08em] text-muted uppercase">
           Revisões
         </h2>
         <span className="text-[13px] text-muted">
@@ -45,7 +45,7 @@ export function DueReviews({ todayISO }: { todayISO: string }) {
           .join(' · ')
 
         return (
-          <div key={review.id} className="flex items-center gap-1 rounded-2xl bg-surface-2 py-1 pr-1 pl-3.5">
+          <div key={review.id} className="flex items-center gap-1 rounded-2xl border border-border bg-surface-2 py-1 pr-1 pl-3.5">
             <span className="w-1 self-stretch rounded" style={{ background: subject.color }} aria-hidden="true" />
             <button
               onClick={() => study(subject.id, topic.id)}

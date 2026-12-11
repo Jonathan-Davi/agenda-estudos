@@ -56,7 +56,7 @@ export function BackupSection({ busy, isEmpty, run }: BackupSectionProps) {
   }
 
   return (
-    <section className="rounded-2xl bg-surface p-4">
+    <section className="rounded-2xl border border-border bg-surface p-4">
       <h2 className="mb-1 font-display text-lg font-semibold">Backup</h2>
       <p className="mb-3 text-sm text-muted">
         Os dados ficam só neste aparelho. Exporte um arquivo de vez em quando e guarde no Drive ou no computador; com ele

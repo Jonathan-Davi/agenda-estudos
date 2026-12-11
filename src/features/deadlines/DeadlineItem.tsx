@@ -14,7 +14,7 @@ interface DeadlineItemProps {
 export function DeadlineItem({ deadline: d, subjectName, onEdit }: DeadlineItemProps) {
   const kind = DEADLINE_KINDS[d.kind]
   return (
-    <div className={`flex items-center gap-1 rounded-xl bg-surface pr-3 ${d.done ? 'opacity-50' : ''}`}>
+    <div className={`flex items-center gap-1 rounded-xl border border-border bg-surface pr-3 ${d.done ? 'opacity-50' : ''}`}>
       <button
         onClick={() => updateDeadline(d.id, { done: !d.done })}
         aria-label={d.done ? `${d.title}: feito. Desmarcar` : `Marcar ${d.title} como feito`}

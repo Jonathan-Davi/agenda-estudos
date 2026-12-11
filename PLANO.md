@@ -77,8 +77,8 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 ## Design
 
 - Mobile-first e responsivo: barra inferior no celular, lateral no desktop.
-- Tema escuro como padrão.
-- Fontes: **Space Grotesk** (títulos) e **Inter** (texto).
+- Visual "Noite de estudo" (inspirado em Linear e Superhuman): fundo quase preto, cartões com borda fina, um só roxo de destaque (botão principal, item ativo, foco) e o painel "Estudado hoje" em índigo.
+- Fonte: **Inter** em tudo; títulos com letras mais juntas, rótulos de seção pequenos em maiúsculas e horários em fonte monoespaçada.
 - A cor da matéria aparece em todo lugar: agenda, timer, listas, gráficos.
 - Etiqueta de trilha: faculdade em azul (`#7FB2FF`), concurso em laranja (`#F2A65A`).
 
@@ -86,13 +86,16 @@ Tokens de cor:
 
 | Token | Valor |
 |---|---|
-| `bg` | `#14161B` |
-| `surface` | `#1E2129` |
-| `surface-2` | `#1A1D24` |
-| `border` | `#262A33` |
-| `text` | `#ECEDEF` |
-| `text-2` | `#C9CDD4` |
-| `muted` | `#9AA0AA` |
+| `bg` | `#08090C` |
+| `surface` | `#0F1011` |
+| `surface-2` | `#121315` |
+| `surface-3` | `#1C1D21` |
+| `border` | `#23252A` |
+| `text` | `#F7F8F8` |
+| `text-2` | `#D0D6E0` |
+| `muted` | `#8A8F98` |
+| `accent` | `#6D5EE8` (texto: `#A99CFF`) |
+| `hero` | `#15132B` (borda `#2E2A55`) |
 | `success` | `#7BC8A4` |
 
 Navegação: Hoje · Agenda · Matérias · Timer · Stats.

@@ -14,7 +14,7 @@ export function DueFlashcards({ todayISO }: { todayISO: string }) {
   return (
     <Link
       to="/cartoes"
-      className="flex items-center gap-3 rounded-2xl bg-surface-2 py-2.5 pr-2 pl-3.5 hover:bg-surface-3"
+      className="flex items-center gap-3 rounded-2xl border border-border bg-surface-2 py-2.5 pr-2 pl-3.5 hover:bg-surface-3"
       aria-label={`Estudar ${due.length} ${due.length === 1 ? 'cartão' : 'cartões'} de hoje`}
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-3 text-text-2" aria-hidden="true">

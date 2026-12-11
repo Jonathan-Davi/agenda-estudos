@@ -47,7 +47,7 @@ export function ReminderSection() {
   const on = settings.enabled && permission === 'granted'
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h2 className="m-0 font-display text-lg font-semibold">Lembretes</h2>
@@ -59,7 +59,7 @@ export function ReminderSection() {
           aria-label="Lembretes"
           disabled={permission === 'unsupported' || permission === 'denied'}
           onClick={handleToggle}
-          className={`relative mt-1 h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-40 ${on ? 'bg-success' : 'bg-surface-3'}`}
+          className={`relative mt-1 h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-40 ${on ? 'bg-accent' : 'bg-surface-3'}`}
         >
           <span
             className={`absolute top-1 left-1 size-5 rounded-full bg-text transition-transform ${on ? 'translate-x-5' : ''}`}

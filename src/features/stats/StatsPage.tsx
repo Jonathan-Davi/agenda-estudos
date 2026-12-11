@@ -71,7 +71,7 @@ export function StatsPage() {
 
       <div className="grid grid-cols-3 gap-2">
         <Tile label="Tempo total" value={formatMinutes(total)} />
-        <Tile label="Dias estudados" value={`${studiedDays}`} sub={`de ${days}`} />
+        <Tile label="Frequência" value={`${studiedDays} de ${days}`} sub="dias" />
         <Tile
           label="Acertos"
           value={q.total ? `${percent(q.correct, q.total)}%` : '–'}
@@ -89,7 +89,7 @@ export function StatsPage() {
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-2xl bg-surface px-3 py-3">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-2xl border border-border bg-surface px-2.5 py-3">
       <span className="truncate text-xs text-muted">{label}</span>
       <span className="font-display text-[22px] leading-tight font-semibold tabular-nums">{value}</span>
       {sub && <span className="truncate text-xs text-muted">{sub}</span>}

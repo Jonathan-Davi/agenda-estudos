@@ -17,7 +17,7 @@ export function PageLoading() {
   if (stage === 'hidden') return null
   if (stage === 'loading') return <p className="py-10 text-center text-sm text-muted">Carregando…</p>
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-5">
+    <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-border bg-surface p-5">
       <p className="m-0 text-sm text-text-2">
         Os dados estão demorando para carregar. Isso costuma se resolver recarregando o app.
       </p>

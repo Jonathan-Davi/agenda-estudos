@@ -98,7 +98,7 @@ export function StudyPage() {
             <div className="h-full rounded-full bg-success transition-all" style={{ width: `${(result.remembered / total) * 100}%` }} />
           </div>
 
-          <article className="flex flex-1 flex-col gap-4 rounded-3xl bg-surface p-5">
+          <article className="flex flex-1 flex-col gap-4 rounded-3xl border border-border bg-surface p-5">
             <div className="flex items-center gap-2 text-[13px] text-muted">
               <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: current.subject.color }} aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">
@@ -145,7 +145,7 @@ export function StudyPage() {
           )}
         </>
       ) : (
-        <div className="flex flex-col items-start gap-3 rounded-3xl bg-surface p-5">
+        <div className="flex flex-col items-start gap-3 rounded-3xl border border-border bg-surface p-5">
           {result.remembered + result.missed === 0 ? (
             <p className="m-0 text-text-2">Nenhum cartão para estudar hoje.</p>
           ) : (

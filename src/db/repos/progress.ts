@@ -4,9 +4,12 @@ import type { QuestionLog, StudySession } from '../types'
 export type SessionInput = Omit<StudySession, 'id'>
 export type QuestionLogInput = Omit<QuestionLog, 'id'>
 
-export async function saveSession(input: SessionInput) {
-  const id = newId()
-  await db.sessions.add({ ...input, id })
+/**
+ * Salva uma sessão. Com `id` fixo, salvar de novo substitui em vez de duplicar
+ * (o timer usa isso: se duas abas encerrarem o mesmo foco, fica uma sessão só).
+ */
+export async function saveSession(input: SessionInput, id: string = newId()) {
+  await db.sessions.put({ ...input, id })
   return id
 }
 

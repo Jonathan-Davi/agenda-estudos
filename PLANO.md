@@ -57,7 +57,7 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 - [ ] Prazos (provas, trabalhos, entregas, simulados) com contagem regressiva
 - [ ] Tela **Hoje**: sequência de dias, contagens regressivas, tempo estudado no dia, blocos planejados
 - [ ] **Agenda** semanal com blocos por dia
-- [ ] **Timer**: Pomodoro 25/5 e modo livre, salva a sessão ao terminar
+- [x] **Timer**: Pomodoro 25/5 e modo livre, salva a sessão ao terminar
 - [ ] Registro de questões (total/acertos), com percentual por matéria
 - [ ] Backup: exportar/importar JSON
 - [ ] PWA instalável e offline
@@ -125,7 +125,7 @@ agenda_estudos/
 1. ~~Base do projeto: Vite, Tailwind, PWA, rotas, layout com navegação~~
 2. ~~Banco (Dexie) e dados de exemplo~~
 3. ~~Trilhas, matérias e tópicos (incluindo importar edital)~~
-4. Timer e sessões
+4. ~~Timer e sessões~~
 5. Agenda e prazos
 6. Tela Hoje
 7. Registro de questões

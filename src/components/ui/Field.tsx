@@ -1,7 +1,7 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 
 const controlClass =
-  'w-full rounded-xl border border-border bg-surface-2 px-3 text-[15px] text-text placeholder:text-muted focus:border-muted focus:outline-none'
+  'w-full rounded-xl border border-border bg-surface-2 px-3 text-[15px] text-text placeholder:text-muted focus:border-muted focus:outline-none disabled:opacity-50'
 
 interface FieldProps {
   label: string

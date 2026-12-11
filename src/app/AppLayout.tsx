@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router'
 import { BookOpen, CalendarDays, ChartColumn, House, Timer, type LucideIcon } from 'lucide-react'
 import { UpdatePrompt } from './UpdatePrompt'
+import { TimerWatcher } from '@/features/timer/TimerWatcher'
 
 const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Hoje', icon: House },
@@ -40,6 +41,7 @@ export function AppLayout() {
       </main>
 
       <UpdatePrompt />
+      <TimerWatcher />
     </div>
   )
 }

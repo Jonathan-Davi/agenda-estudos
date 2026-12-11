@@ -1,0 +1,62 @@
+import { db, newId } from '../schema'
+import type { Topic, TopicStatus } from '../types'
+
+async function nextOrder(subjectId: string) {
+  const last = await db.topics
+    .where('[subjectId+order]')
+    .between([subjectId, -Infinity], [subjectId, Infinity])
+    .last()
+  return last ? last.order + 1 : 0
+}
+
+export async function createTopic(subjectId: string, title: string) {
+  const id = newId()
+  await db.transaction('rw', db.topics, async () => {
+    await db.topics.add({ id, subjectId, title: title.trim(), status: 'todo', order: await nextOrder(subjectId) })
+  })
+  return id
+}
+
+export function renameTopic(id: string, title: string) {
+  return db.topics.update(id, { title: title.trim() })
+}
+
+/** Muda o status e registra (ou limpa) a data de conclusão. */
+export function setTopicStatus(id: string, status: TopicStatus) {
+  return db.topics.update(id, {
+    status,
+    completedAt: status === 'done' ? new Date().toISOString() : undefined,
+  })
+}
+
+export function deleteTopic(id: string) {
+  return db.transaction('rw', db.topics, db.reviews, async () => {
+    await db.reviews.where('topicId').equals(id).delete()
+    await db.topics.delete(id)
+  })
+}
+
+/** Separa o texto colado do edital em tópicos: uma linha por tópico, ignorando linhas vazias. */
+export function parseSyllabus(text: string) {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line.length > 0)
+}
+
+/** Adiciona os tópicos do edital ao fim da lista da matéria. Retorna quantos foram criados. */
+export async function importSyllabus(subjectId: string, text: string) {
+  const titles = parseSyllabus(text)
+  await db.transaction('rw', db.topics, async () => {
+    const start = await nextOrder(subjectId)
+    const topics: Topic[] = titles.map((title, i) => ({
+      id: newId(),
+      subjectId,
+      title,
+      status: 'todo',
+      order: start + i,
+    }))
+    await db.topics.bulkAdd(topics)
+  })
+  return titles.length
+}

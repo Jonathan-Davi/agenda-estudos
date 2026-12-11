@@ -107,9 +107,9 @@ agenda_estudos/
 │   │   ├── subjects/        # trilhas, matérias, tópicos, edital, questões
 │   │   ├── timer/
 │   │   ├── deadlines/
-│   │   ├── backup/
+│   │   ├── settings/        # ajustes: dados de exemplo, apagar tudo, backup
 │   │   └── stats/           # v2
-│   ├── db/                  # schema do Dexie, tipos e repositórios
+│   ├── db/                  # schema, tipos, repos/ (escrita), hooks.ts (leitura), seed.ts
 │   ├── components/ui/       # componentes genéricos
 │   ├── lib/                 # utilidades (datas, cores, revisões)
 │   ├── stores/              # Zustand
@@ -122,8 +122,8 @@ agenda_estudos/
 
 ## Ordem de desenvolvimento
 
-1. Base do projeto: Vite, Tailwind, PWA, rotas, layout com navegação
-2. Banco (Dexie) e dados de exemplo
+1. ~~Base do projeto: Vite, Tailwind, PWA, rotas, layout com navegação~~
+2. ~~Banco (Dexie) e dados de exemplo~~
 3. Trilhas, matérias e tópicos (incluindo importar edital)
 4. Timer e sessões
 5. Agenda e prazos

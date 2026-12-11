@@ -1,0 +1,142 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { db } from './schema'
+import { clearAllData, seedExampleData } from './seed'
+import {
+  createSubject,
+  createTopic,
+  createTrack,
+  deleteSubject,
+  deleteTopic,
+  deleteTrack,
+  importSyllabus,
+  logQuestions,
+  parseSyllabus,
+  saveSession,
+  setTopicStatus,
+} from './repos'
+
+const countAll = async () =>
+  Object.fromEntries(await Promise.all(db.tables.map(async (t) => [t.name, await t.count()] as const)))
+
+async function makeSubject() {
+  const trackId = await createTrack({ name: 'Concurso', type: 'concurso', color: '#F2A65A' })
+  const subjectId = await createSubject({ trackId, name: 'Português', color: '#F2A65A', weeklyGoalMinutes: 300 })
+  return { trackId, subjectId }
+}
+
+beforeEach(clearAllData)
+
+describe('tópicos', () => {
+  it('cria tópicos em sequência de ordem', async () => {
+    const { subjectId } = await makeSubject()
+    await createTopic(subjectId, '  Crase ')
+    await createTopic(subjectId, 'Regência')
+    const topics = await db.topics.where('subjectId').equals(subjectId).sortBy('order')
+    expect(topics.map((t) => [t.title, t.order])).toEqual([
+      ['Crase', 0],
+      ['Regência', 1],
+    ])
+  })
+
+  it('registra e limpa a data de conclusão conforme o status', async () => {
+    const { subjectId } = await makeSubject()
+    const id = await createTopic(subjectId, 'Crase')
+    await setTopicStatus(id, 'done')
+    expect((await db.topics.get(id))?.completedAt).toBeTypeOf('string')
+    await setTopicStatus(id, 'doing')
+    expect((await db.topics.get(id))?.completedAt).toBeUndefined()
+  })
+
+  it('apaga as revisões junto com o tópico', async () => {
+    const { subjectId } = await makeSubject()
+    const topicId = await createTopic(subjectId, 'Crase')
+    await db.reviews.add({ id: 'r1', topicId, dueDate: '2026-12-20' })
+    await deleteTopic(topicId)
+    expect(await db.reviews.count()).toBe(0)
+  })
+})
+
+describe('importação do edital', () => {
+  it('separa uma linha por tópico e ignora linhas vazias', () => {
+    expect(parseSyllabus('1. Crase\r\n\n   2.  Regência   verbal \n\t\n3. Concordância')).toEqual([
+      '1. Crase',
+      '2. Regência verbal',
+      '3. Concordância',
+    ])
+  })
+
+  it('adiciona os tópicos depois dos que já existem', async () => {
+    const { subjectId } = await makeSubject()
+    await createTopic(subjectId, 'Já existia')
+    const created = await importSyllabus(subjectId, 'Crase\nRegência')
+    expect(created).toBe(2)
+    const topics = await db.topics.where('subjectId').equals(subjectId).sortBy('order')
+    expect(topics.map((t) => t.title)).toEqual(['Já existia', 'Crase', 'Regência'])
+    expect(topics.map((t) => t.order)).toEqual([0, 1, 2])
+  })
+})
+
+describe('exclusão em cascata', () => {
+  it('apagar a matéria remove todo o histórico dela e mantém o das outras', async () => {
+    const { trackId, subjectId } = await makeSubject()
+    const other = await createSubject({ trackId, name: 'Raciocínio', color: '#7BC8A4', weeklyGoalMinutes: 60 })
+    for (const s of [subjectId, other]) {
+      const topicId = await createTopic(s, 'Tópico')
+      await db.reviews.add({ id: `rev-${s}`, topicId, dueDate: '2026-12-20' })
+      await db.deadlines.add({ id: `dl-${s}`, subjectId: s, kind: 'prova', title: 'Prova', date: '2026-12-20', done: false })
+      await db.blocks.add({ id: `bl-${s}`, subjectId: s, date: '2026-12-20', start: '08:00', end: '09:00' })
+      await saveSession({ subjectId: s, startedAt: new Date().toISOString(), durationMinutes: 25, type: 'pomodoro' })
+      await logQuestions({ subjectId: s, date: '2026-12-11', total: 10, correct: 7 })
+    }
+
+    await deleteSubject(subjectId)
+
+    expect(await countAll()).toEqual({
+      tracks: 1,
+      subjects: 1,
+      topics: 1,
+      deadlines: 1,
+      blocks: 1,
+      sessions: 1,
+      questionLogs: 1,
+      reviews: 1,
+    })
+    expect((await db.subjects.toArray())[0].id).toBe(other)
+  })
+
+  it('apagar a trilha remove as matérias dela', async () => {
+    const { trackId, subjectId } = await makeSubject()
+    await createTopic(subjectId, 'Crase')
+    await deleteTrack(trackId)
+    expect(await countAll()).toMatchObject({ tracks: 0, subjects: 0, topics: 0 })
+  })
+})
+
+describe('registro de questões', () => {
+  it('recusa acertos maiores que o total', async () => {
+    const { subjectId } = await makeSubject()
+    await expect(logQuestions({ subjectId, date: '2026-12-11', total: 10, correct: 11 })).rejects.toThrow()
+  })
+})
+
+describe('dados de exemplo', () => {
+  it('carrega com o banco vazio e se recusa a carregar de novo', async () => {
+    await seedExampleData()
+    const counts = await countAll()
+    expect(counts.tracks).toBe(2)
+    expect(counts.subjects).toBe(6)
+    expect(counts.topics).toBeGreaterThan(0)
+    await expect(seedExampleData()).rejects.toThrow()
+    expect(await db.tracks.count()).toBe(2)
+  })
+
+  it('todos os registros apontam para matérias e tópicos que existem', async () => {
+    await seedExampleData()
+    const subjectIds = new Set(await db.subjects.toCollection().primaryKeys())
+    const topicIds = new Set(await db.topics.toCollection().primaryKeys())
+    for (const table of [db.topics, db.deadlines, db.blocks, db.sessions, db.questionLogs]) {
+      for (const row of await table.toArray()) expect(subjectIds.has(row.subjectId)).toBe(true)
+    }
+    for (const b of await db.blocks.toArray()) if (b.topicId) expect(topicIds.has(b.topicId)).toBe(true)
+  })
+})

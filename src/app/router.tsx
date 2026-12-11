@@ -5,6 +5,7 @@ import { SchedulePage } from '@/features/schedule/SchedulePage'
 import { SubjectsPage } from '@/features/subjects/SubjectsPage'
 import { TimerPage } from '@/features/timer/TimerPage'
 import { StatsPage } from '@/features/stats/StatsPage'
+import { SettingsPage } from '@/features/settings/SettingsPage'
 
 export const router = createBrowserRouter([
   {
@@ -15,6 +16,7 @@ export const router = createBrowserRouter([
       { path: 'materias', element: <SubjectsPage /> },
       { path: 'timer', element: <TimerPage /> },
       { path: 'stats', element: <StatsPage /> },
+      { path: 'ajustes', element: <SettingsPage /> },
     ],
   },
 ])

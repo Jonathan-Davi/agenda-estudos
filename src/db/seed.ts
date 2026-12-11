@@ -1,0 +1,162 @@
+import { setHours, setMinutes, subDays } from 'date-fns'
+import { isoDaysFromToday } from '@/lib/dates'
+import { TRACK_COLORS } from '@/lib/colors'
+import { db, newId } from './schema'
+import type { Deadline, QuestionLog, ScheduleBlock, StudySession, Subject, Topic, Track } from './types'
+
+/** Apaga todos os registros de todas as tabelas. */
+export function clearAllData() {
+  return db.transaction('rw', db.tables, () => Promise.all(db.tables.map((t) => t.clear())))
+}
+
+/** Dados parecidos com os do protótipo, com datas relativas a hoje. Só funciona com o banco vazio. */
+export async function seedExampleData() {
+  await db.transaction('rw', db.tables, async () => {
+    if ((await db.tracks.count()) > 0) throw new Error('O banco já tem dados. Apague tudo antes de carregar o exemplo.')
+
+    const facul: Track = { id: newId(), name: 'Faculdade – 5º semestre', type: 'faculdade', color: TRACK_COLORS.faculdade }
+    const trt: Track = {
+      id: newId(),
+      name: 'Concurso TRT',
+      type: 'concurso',
+      color: TRACK_COLORS.concurso,
+      examDate: isoDaysFromToday(87),
+    }
+
+    const subject = (track: Track, name: string, color: string, weeklyGoalMinutes: number): Subject => ({
+      id: newId(),
+      trackId: track.id,
+      name,
+      color,
+      weeklyGoalMinutes,
+      archived: false,
+    })
+    const constitucional = subject(trt, 'Direito Constitucional', '#E07A8B', 360)
+    const portugues = subject(trt, 'Português', '#F2A65A', 300)
+    const administrativo = subject(trt, 'Direito Administrativo', '#D98BD9', 300)
+    const raciocinio = subject(trt, 'Raciocínio Lógico', '#7BC8A4', 180)
+    const calculo = subject(facul, 'Cálculo II', '#7FB2FF', 300)
+    const bancoDados = subject(facul, 'Banco de Dados', '#A58BEB', 240)
+
+    const topics: Topic[] = []
+    const addTopics = (s: Subject, list: [string, Topic['status']][]) =>
+      list.forEach(([title, status], order) =>
+        topics.push({
+          id: newId(),
+          subjectId: s.id,
+          title,
+          status,
+          order,
+          completedAt: status === 'done' ? subDays(new Date(), list.length - order).toISOString() : undefined,
+        }),
+      )
+    addTopics(constitucional, [
+      ['1. Princípios fundamentais', 'done'],
+      ['2. Direitos e garantias fundamentais', 'doing'],
+      ['3. Direitos sociais', 'todo'],
+      ['4. Nacionalidade', 'done'],
+      ['5. Direitos políticos', 'todo'],
+      ['6. Organização do Estado', 'todo'],
+      ['7. Poder Judiciário', 'todo'],
+    ])
+    addTopics(portugues, [
+      ['Ortografia e acentuação', 'done'],
+      ['Crase', 'doing'],
+      ['Regência verbal e nominal', 'todo'],
+      ['Concordância verbal', 'todo'],
+      ['Interpretação de texto', 'todo'],
+    ])
+    addTopics(administrativo, [
+      ['Princípios da administração pública', 'done'],
+      ['Atos administrativos', 'doing'],
+      ['Licitações (Lei 14.133/2021)', 'todo'],
+    ])
+    addTopics(raciocinio, [
+      ['Proposições e conectivos', 'doing'],
+      ['Tabela-verdade', 'todo'],
+    ])
+    addTopics(calculo, [
+      ['Integração por substituição', 'done'],
+      ['Integração por partes', 'doing'],
+      ['Substituição trigonométrica', 'todo'],
+      ['Frações parciais', 'todo'],
+    ])
+    addTopics(bancoDados, [
+      ['Modelo relacional', 'done'],
+      ['Normalização (1FN a 3FN)', 'doing'],
+      ['SQL: joins e subconsultas', 'todo'],
+    ])
+
+    const deadlines: Deadline[] = [
+      { id: newId(), subjectId: calculo.id, kind: 'prova', title: 'P2 de Cálculo II', date: isoDaysFromToday(5), done: false },
+      { id: newId(), subjectId: bancoDados.id, kind: 'entrega', title: 'Trabalho de Banco de Dados', date: isoDaysFromToday(2), done: false },
+      { id: newId(), subjectId: portugues.id, kind: 'simulado', title: 'Simulado TRT nº 3', date: isoDaysFromToday(3), done: false },
+    ]
+
+    const block = (days: number, s: Subject, start: string, end: string, topicIndex?: number): ScheduleBlock => ({
+      id: newId(),
+      subjectId: s.id,
+      topicId: topicIndex === undefined ? undefined : topics.filter((t) => t.subjectId === s.id)[topicIndex]?.id,
+      date: isoDaysFromToday(days),
+      start,
+      end,
+    })
+    const blocks: ScheduleBlock[] = [
+      block(0, constitucional, '08:00', '09:30', 1),
+      block(0, portugues, '10:00', '11:00', 1),
+      block(0, calculo, '14:00', '15:30', 1),
+      block(1, raciocinio, '08:00', '09:00', 0),
+      block(1, bancoDados, '14:00', '16:00', 1),
+      block(2, calculo, '09:00', '11:00', 2),
+      block(3, portugues, '09:00', '13:00'),
+      block(-1, portugues, '08:00', '09:00', 3),
+      block(-1, calculo, '15:00', '16:30', 2),
+    ]
+
+    // Sessões nos últimos 6 dias (inclui hoje), para a sequência de dias estudados ter o que mostrar.
+    const at = (daysAgo: number, hour: number, minute = 0) =>
+      setMinutes(setHours(subDays(new Date(), daysAgo), hour), minute).toISOString()
+    const session = (startedAt: string, s: Subject, durationMinutes: number, type: StudySession['type'] = 'pomodoro'): StudySession => ({
+      id: newId(),
+      subjectId: s.id,
+      startedAt,
+      durationMinutes,
+      type,
+    })
+    const sessions: StudySession[] = [
+      session(at(0, 8, 5), constitucional, 55),
+      session(at(0, 10), portugues, 45),
+      session(at(1, 8), portugues, 50),
+      session(at(1, 15), calculo, 80, 'livre'),
+      session(at(2, 8), administrativo, 75),
+      session(at(2, 14), bancoDados, 50),
+      session(at(3, 9), constitucional, 100),
+      session(at(4, 8), raciocinio, 50),
+      session(at(4, 19), calculo, 60, 'livre'),
+      session(at(5, 9), portugues, 75),
+    ]
+
+    const log = (daysAgo: number, s: Subject, total: number, correct: number): QuestionLog => ({
+      id: newId(),
+      subjectId: s.id,
+      date: isoDaysFromToday(-daysAgo),
+      total,
+      correct,
+    })
+    const questionLogs: QuestionLog[] = [
+      log(0, constitucional, 40, 31),
+      log(2, constitucional, 120, 86),
+      log(5, constitucional, 152, 114),
+      log(1, portugues, 60, 39),
+      log(4, raciocinio, 30, 18),
+    ]
+
+    await db.tracks.bulkAdd([facul, trt])
+    await db.subjects.bulkAdd([constitucional, portugues, administrativo, raciocinio, calculo, bancoDados])
+    await db.topics.bulkAdd(topics)
+    await db.deadlines.bulkAdd(deadlines)
+    await db.blocks.bulkAdd(blocks)
+    await db.sessions.bulkAdd(sessions)
+    await db.questionLogs.bulkAdd(questionLogs)
+  })
+}

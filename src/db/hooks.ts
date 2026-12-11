@@ -126,3 +126,7 @@ export const useNextReviews = (subjectId: string | undefined) =>
     }
     return next
   }, [subjectId])
+
+/** Registros de questões entre duas datas 'YYYY-MM-DD' (inclusive), de todas as matérias. */
+export const useQuestionLogsBetween = (from: string, to: string) =>
+  useLiveQuery(() => db.questionLogs.where('date').between(from, to, true, true).toArray(), [from, to])

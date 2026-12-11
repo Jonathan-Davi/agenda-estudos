@@ -16,7 +16,7 @@ Protótipo aprovado: https://claude.ai/artifact/TtM6rPpMdvf9zFqjcWmMU6
 | Rotas | React Router |
 | Datas | date-fns (locale pt-BR) |
 | Ícones | lucide-react |
-| Gráficos | Recharts (v2, estatísticas) |
+| Gráficos | Feitos à mão com CSS (sem biblioteca: os gráficos são simples e o app fica mais leve) |
 | Deploy | Vercel (https://agenda-estudos-gamma.vercel.app) |
 
 Decisões:
@@ -64,7 +64,7 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 
 ### v2
 - [x] Revisão espaçada (1, 7 e 30 dias após concluir um tópico)
-- [ ] Estatísticas: horas por matéria, heatmap, evolução dos acertos
+- [x] Estatísticas: horas por matéria, heatmap, evolução dos acertos
 - [ ] Notificações e lembretes
 
 ### Talvez
@@ -92,7 +92,7 @@ Tokens de cor:
 | `muted` | `#9AA0AA` |
 | `success` | `#7BC8A4` |
 
-Navegação: Hoje · Agenda · Matérias · Timer · Stats (Stats chega na v2).
+Navegação: Hoje · Agenda · Matérias · Timer · Stats.
 
 ## Estrutura de diretórios
 
@@ -109,7 +109,7 @@ agenda_estudos/
 │   │   ├── timer/
 │   │   ├── deadlines/
 │   │   ├── settings/        # ajustes: dados de exemplo, apagar tudo, backup
-│   │   └── stats/           # v2
+│   │   └── stats/           # estatísticas e gráficos
 │   ├── db/                  # schema, tipos, repos/ (escrita), hooks.ts (leitura), seed.ts
 │   ├── components/ui/       # componentes genéricos
 │   ├── lib/                 # utilidades (datas, cores, revisões)

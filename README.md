@@ -1,5 +1,7 @@
 # Agenda de Estudos
 
+App: https://agenda-estudos-gamma.vercel.app
+
 PWA pessoal para organizar os estudos da faculdade e do concurso: trilhas, matérias e edital, agenda semanal,
 prazos, timer Pomodoro, registro de questões e backup. Funciona offline e guarda tudo no próprio aparelho
 (IndexedDB). O planejamento completo está em [PLANO.md](PLANO.md).

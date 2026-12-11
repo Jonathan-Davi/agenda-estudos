@@ -17,7 +17,7 @@ Protótipo aprovado: https://claude.ai/artifact/TtM6rPpMdvf9zFqjcWmMU6
 | Datas | date-fns (locale pt-BR) |
 | Ícones | lucide-react |
 | Gráficos | Recharts (v2, estatísticas) |
-| Deploy | Vercel ou Netlify |
+| Deploy | Vercel (https://agenda-estudos-gamma.vercel.app) |
 
 Decisões:
 - **Local-first, um só aparelho.** Tudo fica no IndexedDB. Na primeira abertura, o app chama `navigator.storage.persist()` para o navegador não apagar os dados.
@@ -131,4 +131,4 @@ agenda_estudos/
 6. ~~Tela Hoje~~
 7. ~~Registro de questões~~
 8. ~~Backup JSON~~
-9. Deploy
+9. ~~Deploy~~ — MVP completo

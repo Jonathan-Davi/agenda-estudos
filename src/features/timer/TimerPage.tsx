@@ -1,7 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { endOfDay, startOfDay } from 'date-fns'
-import { Pause, Play, RotateCcw, SkipForward, Square } from 'lucide-react'
+import { Pause, Play, Plus, RotateCcw, SkipForward, Square } from 'lucide-react'
+import type { StudySession } from '@/db/types'
+import { QuestionLogDialog } from '@/features/questions/QuestionLogDialog'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
 import { Field, Select } from '@/components/ui/Field'
@@ -195,6 +197,7 @@ function TodaySessions() {
   const [from, to] = useMemo(() => [startOfDay(new Date()).toISOString(), endOfDay(new Date()).toISOString()], [])
   const sessions = useSessions(from, to)
   const subjects = useSubjects({ includeArchived: true })
+  const [questionsFor, setQuestionsFor] = useState<StudySession | null>(null)
   if (!sessions || sessions.length === 0) return null
   const byId = new Map(subjects?.map((s) => [s.id, s]))
   const total = sessions.reduce((sum, s) => sum + s.durationMinutes, 0)
@@ -208,13 +211,28 @@ function TodaySessions() {
       {[...sessions].reverse().map((s) => {
         const subj = byId.get(s.subjectId)
         return (
-          <div key={s.id} className="flex items-center gap-3 rounded-xl bg-surface-2 p-3">
+          <div key={s.id} className="flex items-center gap-3 rounded-xl bg-surface-2 py-1 pr-1 pl-3">
             <span className="size-2 rounded-full" style={{ background: subj?.color ?? '#9AA0AA' }} aria-hidden="true" />
             <span className="flex-1 truncate text-sm">{subj?.name ?? 'Matéria apagada'}</span>
             <span className="text-[13px] text-muted">{formatMinutes(s.durationMinutes)}</span>
+            {subj && (
+              <button
+                onClick={() => setQuestionsFor(s)}
+                aria-label={`Registrar questões de ${subj.name}`}
+                className="flex h-11 items-center gap-1 rounded-lg px-2.5 text-[13px] text-muted hover:bg-surface-3 hover:text-text"
+              >
+                <Plus size={14} aria-hidden="true" /> questões
+              </button>
+            )}
           </div>
         )
       })}
+      <QuestionLogDialog
+        open={questionsFor !== null}
+        subjectId={questionsFor?.subjectId}
+        topicId={questionsFor?.topicId}
+        onClose={() => setQuestionsFor(null)}
+      />
     </section>
   )
 }

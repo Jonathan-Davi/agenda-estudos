@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { startOfWeek } from 'date-fns'
-import { ChevronLeft, Pencil } from 'lucide-react'
-import { format } from 'date-fns'
+import { format, startOfWeek } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { ChevronLeft, Pencil, Plus } from 'lucide-react'
 import { Segmented } from '@/components/ui/Segmented'
 import { buttonClass } from '@/components/ui/Button'
 import { useQuestionLogs, useSubject, useSubjectSessions, useTopics, useTrack } from '@/db/hooks'
-import { formatMinutes, formatShortDate, percent } from '@/lib/format'
-import type { QuestionLog, StudySession } from '@/db/types'
+import { formatMinutes, percent } from '@/lib/format'
+import type { StudySession } from '@/db/types'
+import { QuestionsPanel } from '@/features/questions/QuestionsPanel'
+import { QuestionLogDialog } from '@/features/questions/QuestionLogDialog'
 import { SubjectFormDialog } from './SubjectFormDialog'
 import { TopicList } from './TopicList'
 import { TrackTag } from './TrackTag'
@@ -25,6 +26,7 @@ export function SubjectDetailPage() {
   const sessions = useSubjectSessions(id)
   const [tab, setTab] = useState<Tab>('topics')
   const [editing, setEditing] = useState(false)
+  const [loggingQuestions, setLoggingQuestions] = useState(false)
 
   if (subject === undefined) return null
   if (subject === null) {
@@ -53,9 +55,14 @@ export function SubjectDetailPage() {
         <Link to="/materias" aria-label="Voltar para Matérias" className={buttonClass('secondary', 'w-11 px-0')}>
           <ChevronLeft size={18} aria-hidden="true" />
         </Link>
-        <button onClick={() => setEditing(true)} className={buttonClass('secondary')}>
-          <Pencil size={16} aria-hidden="true" /> Editar
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => setLoggingQuestions(true)} className={buttonClass('secondary')}>
+            <Plus size={16} aria-hidden="true" /> Questões
+          </button>
+          <button onClick={() => setEditing(true)} aria-label="Editar matéria" className={buttonClass('secondary', 'w-11 px-0')}>
+            <Pencil size={16} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <div className="mb-4 flex flex-col gap-1.5">
@@ -96,7 +103,9 @@ export function SubjectDetailPage() {
       </div>
 
       {tab === 'topics' && topics && <TopicList subjectId={subject.id} color={subject.color} topics={topics} />}
-      {tab === 'questions' && <QuestionHistory logs={logs ?? []} />}
+      {tab === 'questions' && (
+        <QuestionsPanel logs={logs ?? []} topics={topics ?? []} onRegister={() => setLoggingQuestions(true)} />
+      )}
       {tab === 'sessions' && <SessionHistory sessions={sessions ?? []} />}
 
       <SubjectFormDialog
@@ -105,6 +114,7 @@ export function SubjectDetailPage() {
         onClose={() => setEditing(false)}
         onDeleted={() => navigate('/materias', { replace: true })}
       />
+      <QuestionLogDialog open={loggingQuestions} subjectId={subject.id} onClose={() => setLoggingQuestions(false)} />
     </>
   )
 }
@@ -116,24 +126,6 @@ function Stat({ label, value, detail, valueClass = '' }: { label: string; value:
       <span className={`font-display text-[22px] leading-tight font-semibold ${valueClass}`}>{value}</span>
       <span className="truncate text-[11px] text-muted">{detail}</span>
     </div>
-  )
-}
-
-function QuestionHistory({ logs }: { logs: QuestionLog[] }) {
-  if (logs.length === 0) return <Empty text="Nenhuma questão registrada. O registro de questões chega em uma próxima etapa." />
-  const sorted = [...logs].sort((a, b) => b.date.localeCompare(a.date))
-  return (
-    <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-      {sorted.map((l) => (
-        <li key={l.id} className="flex items-center gap-3 rounded-xl bg-surface-2 px-3.5 py-3 text-sm">
-          <span className="flex-1 text-text-2">{formatShortDate(l.date)}</span>
-          <span className="text-muted tabular-nums">
-            {l.correct}/{l.total}
-          </span>
-          <span className="w-11 text-right font-semibold tabular-nums">{percent(l.correct, l.total)}%</span>
-        </li>
-      ))}
-    </ul>
   )
 }
 

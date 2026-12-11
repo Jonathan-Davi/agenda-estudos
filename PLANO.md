@@ -58,7 +58,7 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 - [x] Tela **Hoje**: sequência de dias, contagens regressivas, tempo estudado no dia, blocos planejados
 - [x] **Agenda** semanal com blocos por dia (com repetição semanal e atalho para o Timer)
 - [x] **Timer**: Pomodoro 25/5 e modo livre, salva a sessão ao terminar
-- [ ] Registro de questões (total/acertos), com percentual por matéria
+- [x] Registro de questões (total/acertos), com percentual por matéria e por tópico
 - [ ] Backup: exportar/importar JSON
 - [ ] PWA instalável e offline
 
@@ -104,7 +104,8 @@ agenda_estudos/
 │   ├── features/
 │   │   ├── today/
 │   │   ├── schedule/
-│   │   ├── subjects/        # trilhas, matérias, tópicos, edital, questões
+│   │   ├── subjects/        # trilhas, matérias, tópicos, edital
+│   │   ├── questions/       # registro de questões e aproveitamento
 │   │   ├── timer/
 │   │   ├── deadlines/
 │   │   ├── settings/        # ajustes: dados de exemplo, apagar tudo, backup
@@ -128,6 +129,6 @@ agenda_estudos/
 4. ~~Timer e sessões~~
 5. ~~Agenda e prazos~~
 6. ~~Tela Hoje~~
-7. Registro de questões
+7. ~~Registro de questões~~
 8. Backup JSON
 9. Deploy

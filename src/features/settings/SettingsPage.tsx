@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { ChevronLeft } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useTableCounts } from '@/db/hooks'
@@ -7,6 +7,8 @@ import { clearAllData, seedExampleData } from '@/db/seed'
 import { requestPersistentStorage } from '@/db/persist'
 import { BackupSection } from './BackupSection'
 import { ReminderSection } from './ReminderSection'
+import { TimerSection } from './TimerSection'
+import { AboutSection } from './AboutSection'
 
 const TABLE_LABELS: Record<string, string> = {
   tracks: 'Trilhas',
@@ -28,6 +30,12 @@ export function SettingsPage() {
   useEffect(() => {
     navigator.storage?.persisted?.().then(setPersisted)
   }, [])
+
+  // Link vindo de outra tela (ex.: Timer → /ajustes#timer) rola até a seção.
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [hash])
 
   const isEmpty = counts !== undefined && Object.values(counts).every((n) => n === 0)
 
@@ -101,9 +109,13 @@ export function SettingsPage() {
           )}
         </section>
 
+        <TimerSection />
+
         <ReminderSection />
 
         <BackupSection busy={busy} isEmpty={isEmpty} run={run} />
+
+        <AboutSection />
 
         <section className="rounded-2xl border border-[#5a2a33] p-4">
           <h2 className="mb-1 font-display text-lg font-semibold">Apagar tudo</h2>

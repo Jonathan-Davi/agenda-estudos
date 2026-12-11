@@ -1,4 +1,5 @@
 import { db } from './schema'
+import { backfillReviews } from './repos/reviews'
 
 /** Tabelas incluídas no backup, na ordem em que são gravadas. */
 export const BACKUP_TABLES = [
@@ -66,6 +67,8 @@ export async function restoreBackup(backup: Backup) {
     for (const name of BACKUP_TABLES) await db.table(name).clear()
     for (const name of BACKUP_TABLES) await db.table(name).bulkAdd(backup.tables[name])
   })
+  // Backup de antes da revisão espaçada: os tópicos concluídos ganham suas revisões.
+  await backfillReviews()
 }
 
 export const backupCounts = (b: Backup) =>

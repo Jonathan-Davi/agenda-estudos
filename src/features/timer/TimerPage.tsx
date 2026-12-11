@@ -79,6 +79,11 @@ export function TimerPage() {
           ]}
         />
         {!idle && <p className="m-0 mt-1.5 text-xs text-muted">Para trocar o modo, finalize ou reinicie o timer.</p>}
+        {idle && pomodoro && (
+          <Link to="/ajustes#timer" className="mt-1 inline-flex min-h-9 items-center text-xs text-muted underline hover:text-text">
+            Mudar os tempos do Pomodoro
+          </Link>
+        )}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

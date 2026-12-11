@@ -1,10 +1,24 @@
+import { execSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** Commit desta versão: a Vercel informa pela variável; no computador, pergunta ao git. */
+function buildCommit() {
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short HEAD').toString().trim()
+  } catch {
+    return 'local'
+  }
+}
+
 export default defineConfig({
+  define: {
+    __APP_BUILD__: JSON.stringify({ date: new Date().toISOString(), commit: buildCommit() }),
+  },
   plugins: [
     react(),
     tailwindcss(),

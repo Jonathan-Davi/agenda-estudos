@@ -27,6 +27,7 @@ interface TimerStore {
   setSubject: (subjectId: string | null) => void
   setTopic: (topicId: string | null) => void
   setMode: (mode: TimerMode) => void
+  setSettings: (patch: Partial<TimerSettings>) => void
   start: () => void
   pause: () => void
   skip: () => Promise<void>
@@ -63,6 +64,7 @@ export const useTimerStore = create<TimerStore>()(
         setSubject: (subjectId) => set({ subjectId, topicId: null }),
         setTopic: (topicId) => set({ topicId }),
         setMode: (mode) => set({ timer: setMode(get().timer, mode) }),
+        setSettings: (patch) => set({ settings: { ...get().settings, ...patch } }),
         start: () => set({ timer: start(get().timer, Date.now()) }),
         pause: () => set({ timer: pause(get().timer, Date.now()) }),
         skip: () => apply(skip(get().timer, Date.now(), get().settings)),

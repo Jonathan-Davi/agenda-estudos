@@ -48,3 +48,35 @@ export function reviewNumber(review: Review, topic: Pick<Topic, 'completedAt'>) 
   })
   return best + 1
 }
+
+/**
+ * Datas das revisões de um tópico concluído antes de existir revisão espaçada.
+ * As que ainda estão no futuro mantêm a data; as que já passaram viram uma só, para hoje,
+ * em vez de aparecerem todas atrasadas de uma vez.
+ */
+export function backfillDueDates(completedAt: Date, today: Date): string[] {
+  const todayISO = toISODate(today)
+  const dates = REVIEW_INTERVALS.map((days) => toISODate(addDays(completedAt, days)))
+  const future = dates.filter((d) => d > todayISO)
+  return future.length < dates.length ? [todayISO, ...future] : future
+}
+
+/**
+ * Cria revisões para os tópicos concluídos que não têm nenhuma (concluídos antes da v2 ou vindos de
+ * um backup antigo). Tópico que já teve revisão, feita ou não, fica como está; por isso pode rodar
+ * sempre que o app abre. Devolve quantos tópicos ganharam revisões.
+ */
+export function backfillReviews(today = new Date()) {
+  return db.transaction('rw', db.topics, db.reviews, async () => {
+    const done = await db.topics.where('status').equals('done').toArray()
+    let count = 0
+    for (const topic of done) {
+      if ((await db.reviews.where('topicId').equals(topic.id).count()) > 0) continue
+      const completedAt = topic.completedAt ? new Date(topic.completedAt) : today
+      const dates = backfillDueDates(completedAt, today)
+      await db.reviews.bulkAdd(dates.map((dueDate) => ({ id: newId(), topicId: topic.id, dueDate })))
+      count++
+    }
+    return count
+  })
+}

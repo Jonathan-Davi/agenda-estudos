@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './schema'
 import { clearAllData } from './seed'
 import {
+  backfillDueDates,
+  backfillReviews,
   completeReview,
   createSubject,
   createTopic,
@@ -80,5 +82,30 @@ describe('revisões', () => {
     expect(reviewNumber(review('2026-12-08'), topic)).toBe(2)
     expect(reviewNumber(review('2026-12-31'), topic)).toBe(3)
     expect(reviewNumber(review('2026-12-02'), {})).toBeUndefined()
+  })
+})
+
+describe('revisões de tópicos concluídos antes da v2', () => {
+  const today = new Date(2026, 11, 11)
+
+  it('mantém as datas futuras e junta as atrasadas numa revisão para hoje', () => {
+    expect(backfillDueDates(new Date(2026, 11, 1), today)).toEqual(['2026-12-11', '2026-12-31'])
+    expect(backfillDueDates(new Date(2026, 9, 1), today)).toEqual(['2026-12-11'])
+    expect(backfillDueDates(new Date(2026, 11, 10), today)).toEqual(['2026-12-11', '2026-12-17', '2027-01-09'])
+    expect(backfillDueDates(new Date(2026, 11, 11), today)).toEqual(['2026-12-12', '2026-12-18', '2027-01-10'])
+  })
+
+  it('cria revisões só para concluídos sem nenhuma, e rodar de novo não duplica', async () => {
+    const old = await makeTopic()
+    await db.topics.update(old, { status: 'done', completedAt: new Date(2026, 10, 1).toISOString() })
+    const withReviews = await createTopic((await db.topics.get(old))!.subjectId, 'Vírgula')
+    await setTopicStatus(withReviews, 'done')
+    const before = await reviewsOf(withReviews)
+
+    expect(await backfillReviews(today)).toBe(1)
+    expect((await reviewsOf(old)).map((r) => r.dueDate)).toEqual(['2026-12-11'])
+    expect(await reviewsOf(withReviews)).toEqual(before)
+    expect(await backfillReviews(today)).toBe(0)
+    expect(await db.reviews.count()).toBe(4)
   })
 })

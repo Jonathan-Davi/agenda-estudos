@@ -66,9 +66,12 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 - [x] Revisão espaçada (1, 7 e 30 dias após concluir um tópico)
 - [x] Estatísticas: horas por matéria, heatmap, evolução dos acertos
 - [x] Notificações e lembretes (aviso de bloco e resumo do dia; só com o app aberto ou em segundo plano, porque não há servidor de push)
+- [x] Tempos do Pomodoro configuráveis (Ajustes)
+- [x] Versão do app e "Procurar atualização" nos Ajustes
+- [x] Revisões para tópicos concluídos antes da v2 (as atrasadas viram uma só, para hoje)
+- [ ] Flashcards
 
 ### Talvez
-- Flashcards
 - Sincronização na nuvem
 
 ## Design

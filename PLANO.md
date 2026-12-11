@@ -55,7 +55,7 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 - [x] Tópicos por matéria, com status
 - [x] Importar edital: colar o texto, e cada linha vira um tópico
 - [x] Prazos (provas, trabalhos, entregas, simulados) com contagem regressiva
-- [ ] Tela **Hoje**: sequência de dias, contagens regressivas, tempo estudado no dia, blocos planejados
+- [x] Tela **Hoje**: sequência de dias, contagens regressivas, tempo estudado no dia, blocos planejados
 - [x] **Agenda** semanal com blocos por dia (com repetição semanal e atalho para o Timer)
 - [x] **Timer**: Pomodoro 25/5 e modo livre, salva a sessão ao terminar
 - [ ] Registro de questões (total/acertos), com percentual por matéria
@@ -127,7 +127,7 @@ agenda_estudos/
 3. ~~Trilhas, matérias e tópicos (incluindo importar edital)~~
 4. ~~Timer e sessões~~
 5. ~~Agenda e prazos~~
-6. Tela Hoje
+6. ~~Tela Hoje~~
 7. Registro de questões
 8. Backup JSON
 9. Deploy

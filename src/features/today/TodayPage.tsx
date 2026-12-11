@@ -1,27 +1,247 @@
-import { Link } from 'react-router'
-import { format } from 'date-fns'
+import { useMemo } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { addDays, endOfDay, format, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { Settings } from 'lucide-react'
+import { Check, Flame, Play, Settings } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Button, buttonClass } from '@/components/ui/Button'
+import { useBlocks, useDeadlines, useSessions, useSubjects, useTopicsByIds, useTracks } from '@/db/hooks'
+import { blockMinutes } from '@/db/repos'
+import { toISODate } from '@/lib/dates'
+import { formatMinutes } from '@/lib/format'
+import { useNow } from '@/lib/useNow'
+import { useTimerStore } from '@/stores/timerStore'
+import { displayMs, formatClock, isIdle, isRunning } from '@/features/timer/timerMachine'
+import { TrackTag } from '@/features/subjects/TrackTag'
+import { allocateBlocks, computeStreak, currentOrNextBlock, nextEventPerTrack, sessionDay } from './todayStats'
+
+/** Até quantos dias para trás a sequência de estudo é procurada. */
+const STREAK_LOOKBACK_DAYS = 120
 
 export function TodayPage() {
-  const today = format(new Date(), "EEEE, d 'de' MMMM", { locale: ptBR })
+  const navigate = useNavigate()
+  const now = useNow(true, 30_000)
+  const todayISO = toISODate(new Date(now))
+  const [lookbackFrom, dayEnd] = useMemo(
+    () => [startOfDay(addDays(new Date(), -STREAK_LOOKBACK_DAYS)).toISOString(), endOfDay(new Date()).toISOString()],
+    // Recalcula quando o dia muda (app aberto na virada da meia-noite).
+    [todayISO],
+  )
+
+  const tracks = useTracks()
+  const subjects = useSubjects({ includeArchived: true })
+  const sessions = useSessions(lookbackFrom, dayEnd)
+  const blocks = useBlocks(todayISO)
+  const deadlines = useDeadlines(todayISO, '9999-12-31')
+  const topics = useTopicsByIds((blocks ?? []).flatMap((b) => (b.topicId ? [b.topicId] : [])))
+  const timer = useTimerStore()
+
+  const dateLabel = format(new Date(now), "EEEE, d 'de' MMMM", { locale: ptBR })
+  const header = (
+    <PageHeader
+      title="Hoje"
+      subtitle={dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}
+      action={
+        <Link
+          to="/ajustes"
+          aria-label="Ajustes"
+          className="flex size-11 items-center justify-center rounded-xl bg-surface text-text-2 hover:text-text"
+        >
+          <Settings size={20} aria-hidden="true" />
+        </Link>
+      }
+    />
+  )
+
+  if (!tracks || !subjects || !sessions || !blocks || !deadlines) return header
+
+  if (tracks.length === 0) {
+    return (
+      <>
+        {header}
+        <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-5">
+          <h2 className="m-0 font-display text-lg font-semibold">Bem-vindo à sua agenda de estudos</h2>
+          <p className="m-0 text-sm text-muted">
+            Comece cadastrando uma trilha (o semestre ou o concurso) e as matérias dela. Depois, planeje a semana na
+            Agenda e use o Timer para registrar o tempo.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/materias" className={buttonClass('primary')}>
+              Criar trilha
+            </Link>
+            <Link to="/ajustes" className={buttonClass('ghost')}>
+              Ver com dados de exemplo
+            </Link>
+          </div>
+        </div>
+      </>
+    )
+  }
+
+  const subjectById = new Map(subjects.map((s) => [s.id, s]))
+  const todaySessions = sessions.filter((s) => sessionDay(s) === todayISO)
+  const streak = computeStreak(new Set(sessions.map(sessionDay)), todayISO)
+  const events = nextEventPerTrack(tracks, subjects, deadlines, todayISO)
+  const progress = allocateBlocks(blocks, todaySessions)
+  const nowHHmm = format(new Date(now), 'HH:mm')
+  const nextBlock = currentOrNextBlock(progress, nowHHmm)
+
+  const studiedTotal = todaySessions.reduce((sum, s) => sum + s.durationMinutes, 0)
+  const plannedTotal = progress.reduce((sum, p) => sum + blockMinutes(p.block), 0)
+  const bySubject = [...groupMinutes(todaySessions)].sort((a, b) => b[1] - a[1])
+  const barTotal = Math.max(studiedTotal, plannedTotal)
+
+  const timerActive = !isIdle(timer.timer) || timer.timer.phase === 'break'
+
+  function handleStudy() {
+    if (!timerActive && nextBlock) {
+      timer.setSubject(nextBlock.subjectId)
+      timer.setTopic(nextBlock.topicId ?? null)
+    }
+    navigate('/timer')
+  }
+
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <PageHeader
         title="Hoje"
-        subtitle={today.charAt(0).toUpperCase() + today.slice(1)}
+        subtitle={dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}
         action={
-          <Link
-            to="/ajustes"
-            aria-label="Ajustes"
-            className="flex size-11 items-center justify-center rounded-xl bg-surface text-text-2 hover:text-text"
-          >
-            <Settings size={20} aria-hidden="true" />
-          </Link>
+          <div className="flex items-center gap-2">
+            {streak > 0 && (
+              <span
+                role="img"
+                aria-label={`${streak} ${streak === 1 ? 'dia' : 'dias seguidos'} de estudo`}
+                title="Dias seguidos de estudo"
+                className="flex h-11 items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] font-semibold whitespace-nowrap"
+              >
+                <Flame size={16} className="text-concurso" aria-hidden="true" />
+                {streak} {streak === 1 ? 'dia' : 'dias'}
+              </span>
+            )}
+            <Link
+              to="/ajustes"
+              aria-label="Ajustes"
+              className="flex size-11 items-center justify-center rounded-xl bg-surface text-text-2 hover:text-text"
+            >
+              <Settings size={20} aria-hidden="true" />
+            </Link>
+          </div>
         }
       />
-      <p className="text-muted">Em breve: contagens regressivas, progresso do dia e blocos planejados.</p>
-    </>
+
+      {events.length > 0 && (
+        <div className="-mt-1 grid grid-cols-2 gap-2.5">
+          {events.slice(0, 4).map((e) => (
+            <div key={e.track.id} className="flex min-w-0 flex-col gap-1 rounded-2xl bg-surface px-3.5 py-3">
+              <div className="truncate leading-tight">
+                <TrackTag type={e.track.type}>{e.track.name}</TrackTag>
+              </div>
+              <span className="truncate text-[13px] text-text-2">{e.title}</span>
+              <span className="font-display text-2xl font-semibold">
+                {e.days === 0 ? 'hoje' : e.days === 1 ? 'amanhã' : `${e.days} dias`}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <section className="flex flex-col gap-2.5 rounded-2xl bg-surface p-4" aria-label="Tempo estudado hoje">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-sm text-text-2">Estudado hoje</span>
+          <span className="text-sm text-muted">
+            <strong className="font-display text-[22px] font-semibold text-text">{formatMinutes(studiedTotal)}</strong>
+            {plannedTotal > 0 && ` de ${formatMinutes(plannedTotal)}`}
+          </span>
+        </div>
+        <div className="flex h-2 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+          {barTotal > 0 &&
+            bySubject.map(([id, min]) => (
+              <div key={id} style={{ width: `${(min / barTotal) * 100}%`, background: subjectById.get(id)?.color }} />
+            ))}
+        </div>
+        {bySubject.length > 0 ? (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+            {bySubject.map(([id, min]) => (
+              <span key={id} className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full" style={{ background: subjectById.get(id)?.color }} />
+                {subjectById.get(id)?.name ?? 'Matéria apagada'} {formatMinutes(min)}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <span className="text-xs text-muted">Nenhuma sessão ainda hoje.</span>
+        )}
+      </section>
+
+      <button onClick={handleStudy} className={buttonClass('primary', 'h-14 rounded-2xl text-base')}>
+        <Play size={18} fill="currentColor" aria-hidden="true" />
+        {timerActive ? (
+          <span>
+            Voltar ao timer
+            {isRunning(timer.timer) && (
+              <span className="ml-2 tabular-nums opacity-70">
+                {formatClock(displayMs(timer.timer, now, timer.settings), timer.timer.mode === 'pomodoro')}
+              </span>
+            )}
+          </span>
+        ) : nextBlock ? (
+          `Estudar ${subjectById.get(nextBlock.subjectId)?.name ?? ''}`
+        ) : (
+          'Começar a estudar'
+        )}
+      </button>
+
+      <section className="flex flex-col gap-2.5">
+        <div className="flex items-baseline justify-between">
+          <h2 className="m-0 font-display text-lg font-semibold">Planejado para hoje</h2>
+          <Link to="/agenda" className="text-[13px] text-muted hover:text-text">
+            Ver agenda
+          </Link>
+        </div>
+
+        {progress.length === 0 ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 p-4">
+            <span className="text-sm text-muted">Nenhum bloco planejado para hoje.</span>
+            <Button onClick={() => navigate('/agenda')}>Planejar</Button>
+          </div>
+        ) : (
+          progress.map(({ block: b, done, studied }) => {
+            const subj = subjectById.get(b.subjectId)
+            const isNow = b.start <= nowHHmm && nowHHmm < b.end
+            return (
+              <div
+                key={b.id}
+                className={`flex items-center gap-3 rounded-2xl bg-surface-2 px-3.5 py-3 ${done ? 'opacity-60' : ''}`}
+              >
+                <span className="w-1 self-stretch rounded" style={{ background: subj?.color ?? '#9AA0AA' }} aria-hidden="true" />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-xs text-muted">
+                    {b.start} – {b.end}
+                    {isNow && !done && <span className="ml-2 font-semibold text-text">agora</span>}
+                    {!done && studied > 0 && ` · ${formatMinutes(studied)} feitos`}
+                  </span>
+                  <span className="truncate text-[15px] font-semibold">{subj?.name ?? 'Matéria apagada'}</span>
+                  {b.topicId && topics?.get(b.topicId) && (
+                    <span className="truncate text-[13px] text-text-2">{topics.get(b.topicId)?.title}</span>
+                  )}
+                </div>
+                {done && (
+                  <span className="flex size-6 items-center justify-center rounded-full bg-success" role="img" aria-label="Feito">
+                    <Check size={15} strokeWidth={3} className="text-bg" aria-hidden="true" />
+                  </span>
+                )}
+              </div>
+            )
+          })
+        )}
+      </section>
+    </div>
   )
+}
+
+function groupMinutes(sessions: { subjectId: string; durationMinutes: number }[]) {
+  const map = new Map<string, number>()
+  for (const s of sessions) map.set(s.subjectId, (map.get(s.subjectId) ?? 0) + s.durationMinutes)
+  return map
 }

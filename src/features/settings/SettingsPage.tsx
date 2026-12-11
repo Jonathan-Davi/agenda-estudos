@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { useTableCounts } from '@/db/hooks'
 import { clearAllData, seedExampleData } from '@/db/seed'
 import { requestPersistentStorage } from '@/db/persist'
+import { BackupSection } from './BackupSection'
 
 const TABLE_LABELS: Record<string, string> = {
   tracks: 'Trilhas',
@@ -99,10 +100,7 @@ export function SettingsPage() {
           )}
         </section>
 
-        <section className="rounded-2xl bg-surface p-4">
-          <h2 className="mb-1 font-display text-lg font-semibold">Backup</h2>
-          <p className="text-sm text-muted">Exportar e importar em JSON. Em breve.</p>
-        </section>
+        <BackupSection busy={busy} isEmpty={isEmpty} run={run} />
 
         <section className="rounded-2xl border border-[#5a2a33] p-4">
           <h2 className="mb-1 font-display text-lg font-semibold">Apagar tudo</h2>

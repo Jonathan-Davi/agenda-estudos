@@ -59,7 +59,7 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 - [x] **Agenda** semanal com blocos por dia (com repetição semanal e atalho para o Timer)
 - [x] **Timer**: Pomodoro 25/5 e modo livre, salva a sessão ao terminar
 - [x] Registro de questões (total/acertos), com percentual por matéria e por tópico
-- [ ] Backup: exportar/importar JSON
+- [x] Backup: exportar/importar JSON (Ajustes)
 - [ ] PWA instalável e offline
 
 ### v2
@@ -130,5 +130,5 @@ agenda_estudos/
 5. ~~Agenda e prazos~~
 6. ~~Tela Hoje~~
 7. ~~Registro de questões~~
-8. Backup JSON
+8. ~~Backup JSON~~
 9. Deploy

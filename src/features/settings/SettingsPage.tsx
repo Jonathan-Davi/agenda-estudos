@@ -6,6 +6,7 @@ import { useTableCounts } from '@/db/hooks'
 import { clearAllData, seedExampleData } from '@/db/seed'
 import { requestPersistentStorage } from '@/db/persist'
 import { BackupSection } from './BackupSection'
+import { ImportSection } from '@/features/import/ImportSection'
 import { ReminderSection } from './ReminderSection'
 import { TimerSection } from './TimerSection'
 import { AboutSection } from './AboutSection'
@@ -115,6 +116,8 @@ export function SettingsPage() {
         <ReminderSection />
 
         <BackupSection busy={busy} isEmpty={isEmpty} run={run} />
+
+        <ImportSection busy={busy} run={run} />
 
         <AboutSection />
 

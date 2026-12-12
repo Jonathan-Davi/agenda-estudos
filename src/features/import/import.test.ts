@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { db } from '@/db/schema'
+import { clearAllData } from '@/db/seed'
+import { createSubject, createTopic, createTrack } from '@/db/repos'
+import { ImportError, parseContentFile, parseCsv } from './contentFile'
+import { importContent } from './importContent'
+import { CSV_TEMPLATE, JSON_TEMPLATE } from './templates'
+
+beforeEach(clearAllData)
+
+describe('parseCsv', () => {
+  it('detecta o separador e respeita aspas', () => {
+    expect(parseCsv('a;b;c\r\n1;"x; y";"diz ""oi"""\n\n')).toEqual([
+      ['a', 'b', 'c'],
+      ['1', 'x; y', 'diz "oi"'],
+    ])
+    expect(parseCsv('a,b\n1,2')).toEqual([
+      ['a', 'b'],
+      ['1', '2'],
+    ])
+    expect(parseCsv('a\tb\n1\t2')).toEqual([
+      ['a', 'b'],
+      ['1', '2'],
+    ])
+  })
+})
+
+describe('parseContentFile', () => {
+  it('lê o modelo CSV: cabeçalho com acento, linhas repetidas viram uma matéria só', () => {
+    const { tracks, warnings } = parseContentFile('modelo.csv', '\uFEFF' + CSV_TEMPLATE.replace('materia', 'Matéria'))
+    expect(warnings).toEqual([])
+    expect(tracks.map((t) => [t.name, t.type, t.subjects.map((s) => s.name)])).toEqual([
+      ['Concurso TRT', 'concurso', ['Português', 'Direito Constitucional']],
+      ['Faculdade – 5º semestre', 'faculdade', ['Cálculo II']],
+    ])
+    const pt = tracks[0].subjects[0]
+    expect(pt.topics).toEqual(['Crase', 'Concordância verbal'])
+    expect(pt.cards).toEqual([{ front: 'Crase antes de verbo?', back: 'Nunca: "começou a estudar".', topic: 'Crase' }])
+  })
+
+  it('lê o modelo JSON', () => {
+    const { tracks } = parseContentFile('modelo.json', JSON_TEMPLATE)
+    expect(tracks[0].subjects[0]).toMatchObject({ name: 'Português', color: '#F2A65A', weeklyGoalMinutes: 300 })
+    expect(tracks[1].subjects[0].topics).toEqual(['Integração por partes', 'Séries'])
+  })
+
+  it('avisa sobre linhas incompletas e recusa arquivos que não servem', () => {
+    const { warnings } = parseContentFile('x.csv', 'trilha,materia,frente\nTRT,,\nTRT,Português,só frente')
+    expect(warnings).toEqual(['Linha 2: falta trilha ou matéria; ignorada.', 'Linha 3: cartão sem frente ou sem verso; ignorado.'])
+    expect(() => parseContentFile('x.csv', 'nome,valor\na,1')).toThrow(ImportError)
+    expect(() => parseContentFile('b.json', '{"app":"agenda-estudos","tables":{}}')).toThrow(/backup completo/)
+  })
+})
+
+describe('importContent', () => {
+  it('acrescenta sem duplicar o que já existe e a prévia não grava nada', async () => {
+    const trackId = await createTrack({ name: 'Concurso TRT', type: 'concurso', color: '#fff' })
+    const subjectId = await createSubject({ trackId, name: 'portugues', color: '#E07A8B', weeklyGoalMinutes: 0 })
+    await createTopic(subjectId, 'CRASE')
+
+    const content = parseContentFile('modelo.csv', CSV_TEMPLATE)
+    const preview = await importContent(content, { dryRun: true })
+    expect(preview).toEqual({ newTracks: 1, newSubjects: 2, existingSubjects: 1, newTopics: 4, newCards: 2, skipped: 1 })
+    expect(await db.topics.count()).toBe(1)
+
+    expect(await importContent(content)).toEqual(preview)
+    const topics = await db.topics.where('subjectId').equals(subjectId).sortBy('order')
+    expect(topics.map((t) => [t.title, t.order])).toEqual([
+      ['CRASE', 0],
+      ['Concordância verbal', 1],
+    ])
+    const card = await db.flashcards.where('subjectId').equals(subjectId).first()
+    expect(card?.topicId).toBe(topics[0].id)
+
+    // Importar de novo não acrescenta nada.
+    expect(await importContent(content)).toMatchObject({ newTracks: 0, newSubjects: 0, newTopics: 0, newCards: 0 })
+  })
+})

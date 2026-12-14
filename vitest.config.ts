@@ -7,6 +7,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    exclude: ['tests/rules/**', 'node_modules/**', '.claude/**'],
     setupFiles: ['fake-indexeddb/auto'],
   },
 })

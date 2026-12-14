@@ -1,0 +1,29 @@
+import type { BACKUP_TABLES } from '@/db/tables'
+import type { TimerSettings } from '@/features/timer/timerMachine'
+
+export type TableName = (typeof BACKUP_TABLES)[number]
+export type FilterOp = '==' | '<' | '<=' | '>' | '>=' | 'in'
+export type Filter = readonly [field: string, op: FilterOp, value: unknown]
+
+/** Em `update()`: apaga o campo em vez de gravar um valor. */
+export const REMOVE: unique symbol = Symbol('REMOVE')
+
+export type WriteOp =
+  | { type: 'set'; table: TableName; value: { id: string } & Record<string, unknown> }
+  | { type: 'update'; table: TableName; id: string; changes: Record<string, unknown> }
+  | { type: 'delete'; table: TableName; id: string }
+
+export interface UserSettings {
+  timer?: TimerSettings
+}
+
+export interface DataStore {
+  get<T>(table: TableName, id: string): Promise<T | undefined>
+  list<T>(table: TableName, filters?: Filter[]): Promise<T[]>
+  watch<T>(table: TableName, filters: Filter[], onChange: (rows: T[]) => void): () => void
+  /** Aplica na hora (cache local) e devolve sem esperar o servidor. Divide em lotes de 500. */
+  write(ops: WriteOp[]): void
+  getSettings(): Promise<UserSettings>
+  watchSettings(onChange: (s: UserSettings) => void): () => void
+  saveSettings(changes: Partial<UserSettings>): void
+}

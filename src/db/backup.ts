@@ -1,18 +1,9 @@
 import { db } from './schema'
 import { backfillReviews } from './repos/reviews'
 
-/** Tabelas incluídas no backup, na ordem em que são gravadas. */
-export const BACKUP_TABLES = [
-  'tracks',
-  'subjects',
-  'topics',
-  'deadlines',
-  'blocks',
-  'sessions',
-  'questionLogs',
-  'reviews',
-  'flashcards',
-] as const
+import { BACKUP_TABLES } from './tables'
+
+export { BACKUP_TABLES }
 
 type TableName = (typeof BACKUP_TABLES)[number]
 

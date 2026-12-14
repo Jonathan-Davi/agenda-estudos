@@ -11,7 +11,7 @@ export function AppError() {
     <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-5">
       <h1 className="m-0 font-display text-2xl font-bold">Algo deu errado</h1>
       <p className="m-0 text-sm text-text-2">
-        O app encontrou um erro ao abrir esta tela. Seus dados continuam salvos no aparelho.
+        O app encontrou um erro ao abrir esta tela. Seus dados continuam salvos na sua conta.
       </p>
       <pre className="m-0 overflow-x-auto rounded-xl border border-border bg-surface p-3.5 text-xs whitespace-pre-wrap text-muted">{message}</pre>
       <div className="flex flex-wrap gap-2">

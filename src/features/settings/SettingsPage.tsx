@@ -71,7 +71,7 @@ export function SettingsPage() {
         <AccountSection />
 
         <section className="rounded-2xl border border-border bg-surface p-4">
-          <h2 className="mb-3 font-display text-lg font-semibold">Dados salvos neste aparelho</h2>
+          <h2 className="mb-3 font-display text-lg font-semibold">Seus dados</h2>
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
             {Object.entries(TABLE_LABELS).map(([table, label]) => (
               <div key={table} className="contents">
@@ -126,7 +126,7 @@ export function SettingsPage() {
 
         <section className="rounded-2xl border border-[#5a2a33] p-4">
           <h2 className="mb-1 font-display text-lg font-semibold">Apagar tudo</h2>
-          <p className="mb-3 text-sm text-muted">Remove trilhas, matérias, histórico e agenda deste aparelho.</p>
+          <p className="mb-3 text-sm text-muted">Remove trilhas, matérias, histórico e agenda da sua conta, em todos os aparelhos.</p>
           <button
             className="min-h-11 rounded-xl bg-[#3a1d23] px-4 text-sm font-semibold text-[#ff9aa8] disabled:opacity-40"
             disabled={busy || isEmpty}

@@ -41,7 +41,7 @@ export function BackupSection({ busy, isEmpty, run }: BackupSectionProps) {
       const ok = window.confirm(
         `Restaurar o backup de ${when}?\n\n` +
           `${c.tracks} trilhas, ${c.subjects} matérias, ${c.topics} tópicos, ${c.sessions} sessões.\n\n` +
-          'Os dados atuais deste aparelho serão substituídos.',
+          'Os dados atuais da sua conta serão substituídos.',
       )
       if (!ok) throw new Cancelled()
       await restoreBackup(backup)
@@ -52,8 +52,8 @@ export function BackupSection({ busy, isEmpty, run }: BackupSectionProps) {
     <section className="rounded-2xl border border-border bg-surface p-4">
       <h2 className="mb-1 font-display text-lg font-semibold">Backup</h2>
       <p className="mb-3 text-sm text-muted">
-        Os dados ficam só neste aparelho. Exporte um arquivo de vez em quando e guarde no Drive ou no computador; com ele
-        você recupera tudo se trocar de celular ou limpar o navegador.
+        Os dados ficam salvos na sua conta e sincronizam entre os aparelhos. Um arquivo de backup é uma cópia extra:
+        exporte de vez em quando e guarde no Drive ou no computador.
       </p>
       <div className="flex flex-wrap gap-2">
         <button

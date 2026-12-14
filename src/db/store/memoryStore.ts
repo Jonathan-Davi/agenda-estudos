@@ -76,6 +76,8 @@ export function createMemoryStore(): DataStore & { writesFlushed: number } {
         try { f() } catch (e) { console.error(e) }
       }
     },
+    // Tudo é aplicado na hora: não há o que esperar.
+    async flush() {},
     async getSettings() {
       return structuredClone(settings)
     },

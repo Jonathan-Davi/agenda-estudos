@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { waitForPendingWrites } from 'firebase/firestore'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { buttonClass } from '@/components/ui/Button'
 import { FormError } from '@/components/ui/FormError'
@@ -7,7 +6,10 @@ import { backupCounts, downloadBackup, type Backup } from '@/db/backup'
 import { readLegacyBackup } from '@/db/legacy/dexie'
 import { getDb } from '@/lib/firebase'
 import { signOutWithConfirm } from './session'
-import { accountIsEmptyOnServer, discardLegacy, migrateToAccount, migrationRecord, shouldOfferMigration } from './migration'
+import {
+  accountIsEmptyOnServer, discardLegacy, migrateToAccount, migrationRecord, recordClosesOffer, shouldOfferMigration,
+} from './migration'
+import { serverHasBackup } from './serverCheck'
 
 type State =
   | { kind: 'checking' }
@@ -18,12 +20,14 @@ type State =
 
 /** Antes do app, oferece levar para a conta os dados que estavam só neste aparelho (Dexie). */
 export function MigrationGate({ uid, children }: { uid: string; children: ReactNode }) {
-  // Com registro de migração, nada a fazer: entra direto, sem ler o Dexie nem a rede.
-  const [state, setState] = useState<State>(() => (migrationRecord() ? { kind: 'none' } : { kind: 'checking' }))
+  // Com registro que encerra a oferta, nada a fazer: entra direto, sem ler o Dexie nem a rede.
+  const [state, setState] = useState<State>(() =>
+    recordClosesOffer(migrationRecord(), uid) ? { kind: 'none' } : { kind: 'checking' },
+  )
 
   const check = useCallback(async (isCancelled: () => boolean = () => false) => {
     const rec = migrationRecord()
-    if (rec) return setState({ kind: 'none' })
+    if (recordClosesOffer(rec, uid)) return setState({ kind: 'none' })
     let legacy: Backup | null
     try {
       legacy = await readLegacyBackup()
@@ -34,16 +38,17 @@ export function MigrationGate({ uid, children }: { uid: string; children: ReactN
     }
     if (isCancelled()) return
     if (!legacy) return setState({ kind: 'none' })
-    let empty: boolean
+    // Envio interrompido desta conta é retomado sem perguntar ao servidor se a conta está vazia.
+    let empty = false
     try {
-      empty = await accountIsEmptyOnServer(getDb(), uid)
+      if (rec?.status !== 'sending') empty = await accountIsEmptyOnServer(getDb(), uid)
     } catch (e) {
       console.error(e)
       if (!isCancelled()) setState({ kind: 'offline' })
       return
     }
     if (isCancelled()) return
-    const decision = shouldOfferMigration(rec, legacy, empty)
+    const decision = shouldOfferMigration(rec, legacy, empty, uid)
     if (decision === 'none') setState({ kind: 'none' })
     else if (decision === 'offer') setState({ kind: 'offer', legacy, sending: false, error: null })
     else setState({ kind: 'account-has-data', legacy, busy: false, error: null })
@@ -102,7 +107,8 @@ export function MigrationGate({ uid, children }: { uid: string; children: ReactN
     async function send() {
       setState({ kind: 'offer', legacy, sending: true, error: null })
       try {
-        await migrateToAccount(legacy, uid, () => waitForPendingWrites(getDb()))
+        // Com tempo limite: sem internet, cai no erro em vez de ficar enviando para sempre.
+        await migrateToAccount(legacy, uid, () => serverHasBackup(getDb(), uid, legacy))
         setState({ kind: 'none' })
       } catch (e) {
         console.error(e)

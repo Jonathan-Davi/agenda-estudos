@@ -8,7 +8,11 @@ export function runStoreContract(
   make: () => Promise<DataStore> | DataStore,
   /** Espera as gravações pendentes chegarem ao servidor (só faz sentido em stores com servidor). */
   settle: () => Promise<void> = async () => {},
+  /** Quantos documentos a tabela tem no servidor (na memória, a própria lista). */
+  serverCount?: (s: DataStore, table: 'subjects') => Promise<number>,
 ) {
+  const countOnServer = serverCount ?? (async (s: DataStore, t: 'subjects') => (await s.list(t)).length)
+
   describe(`contrato DataStore: ${name}`, () => {
     it('set/get/list devolvem o objeto, sem campos undefined', async () => {
       const s = await make()
@@ -102,6 +106,23 @@ export function runStoreContract(
       await new Promise((r) => setTimeout(r, 50))
       expect(calls).toBe(n)
       stop()
+    })
+
+    it('flush resolve só depois de o servidor ter todos os documentos (mais de um lote)', async () => {
+      const s = await make()
+      const ops = Array.from({ length: 501 }, (_, i) => ({
+        type: 'set' as const,
+        table: 'subjects' as const,
+        value: { id: `s${i}` },
+      }))
+      s.write(ops)
+      await s.flush()
+      expect(await countOnServer(s, 'subjects')).toBe(501)
+    })
+
+    it('flush sem gravações pendentes resolve', async () => {
+      const s = await make()
+      await expect(s.flush()).resolves.toBeUndefined()
     })
 
     it('write devolve undefined na hora', async () => {

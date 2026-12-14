@@ -24,6 +24,13 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   // e a ordem entre chamadas de write() não pode mudar.
   let queue: Promise<void> = Promise.resolve()
 
+  // Gravações ainda não confirmadas (ou que falharam e nenhum flush viu), para o flush esperar.
+  const pending = new Set<Promise<unknown>>()
+  function track(p: Promise<unknown>) {
+    pending.add(p)
+    p.then(() => pending.delete(p), () => {})
+  }
+
   /** update de documento inexistente rejeitaria o lote inteiro no Firestore: aqui é ignorado. */
   async function resolveOps(ops: WriteOp[]): Promise<WriteOp[]> {
     const known = new Map<string, boolean>() // chave tabela/id -> existe (considerando ops anteriores)
@@ -60,7 +67,9 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         }
       }
       // Sem await: offline a promessa só resolve quando o servidor confirma.
-      batch.commit().catch(reportWriteError)
+      const p = batch.commit()
+      track(p)
+      p.catch(reportWriteError)
     }
   }
 
@@ -87,10 +96,17 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       )
     },
     write(ops: WriteOp[]) {
-      queue = queue
-        .then(() => resolveOps(ops))
-        .then(commit)
-        .catch(reportWriteError)
+      const step = queue.then(() => resolveOps(ops)).then(commit)
+      track(step)
+      queue = step.catch(reportWriteError)
+    },
+    async flush() {
+      await queue // cada write já entregou seus lotes ao Firestore
+      const waiting = [...pending]
+      const results = await Promise.allSettled(waiting)
+      for (const p of waiting) pending.delete(p)
+      const failed = results.find((r) => r.status === 'rejected')
+      if (failed) throw failed.reason
     },
     async getSettings() {
       await queue
@@ -108,7 +124,9 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     saveSettings(changes: Partial<UserSettings>) {
       // mergeFields: cada chave de topo é substituída inteira (igual à memória); as demais ficam.
       const keys = Object.keys(changes) as (keyof UserSettings)[]
-      setDoc(userRef, { settings: changes }, { mergeFields: keys.map((k) => `settings.${k}`) }).catch(reportWriteError)
+      const p = setDoc(userRef, { settings: changes }, { mergeFields: keys.map((k) => `settings.${k}`) })
+      track(p)
+      p.catch(reportWriteError)
     },
   }
   return store

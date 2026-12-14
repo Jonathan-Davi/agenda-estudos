@@ -1,6 +1,6 @@
 # Agenda de Estudos — Plano do projeto
 
-PWA pessoal para organizar os estudos de **faculdade** e **concurso**. Usado em um único aparelho, com os dados salvos localmente (sem backend e sem login).
+PWA pessoal para organizar os estudos de **faculdade** e **concurso**. Usado por duas pessoas, com login e os dados salvos na nuvem (Firebase), funcionando também offline.
 
 Protótipo aprovado: https://claude.ai/artifact/TtM6rPpMdvf9zFqjcWmMU6
 
@@ -11,7 +11,7 @@ Protótipo aprovado: https://claude.ai/artifact/TtM6rPpMdvf9zFqjcWmMU6
 | Base | React + TypeScript + Vite |
 | PWA | vite-plugin-pwa (Workbox): instalável e offline |
 | Estilo | Tailwind CSS v4 (`@tailwindcss/vite`) |
-| Dados | IndexedDB via Dexie.js + `dexie-react-hooks` (`useLiveQuery`) |
+| Dados | Firebase Auth (e-mail e senha) + Firestore com cache offline; Dexie só para ler os dados antigos na migração |
 | Estado de UI | Zustand (timer, preferências) |
 | Rotas | React Router |
 | Datas | date-fns (locale pt-BR) |
@@ -20,9 +20,9 @@ Protótipo aprovado: https://claude.ai/artifact/TtM6rPpMdvf9zFqjcWmMU6
 | Deploy | Vercel (https://agenda-estudos-gamma.vercel.app) |
 
 Decisões:
-- **Local-first, um só aparelho.** Tudo fica no IndexedDB. Na primeira abertura, o app chama `navigator.storage.persist()` para o navegador não apagar os dados.
-- **Backup em JSON** (exportar/importar) faz parte do MVP, porque os dados existem só no aparelho.
-- O acesso ao banco fica isolado em `src/db/`. Os componentes não falam com o Dexie direto, só por meio de hooks e repositórios.
+- **Login e nuvem.** Os dados ficam no Firestore, em `users/{uid}`; o cache offline do Firestore deixa o app usável sem internet. Veja a seção "Login e nuvem".
+- **Backup em JSON** (exportar/importar) continua nos Ajustes.
+- O acesso aos dados fica isolado em `src/db/` (interface `DataStore`, com Firestore em produção e memória nos testes). Os componentes só falam com hooks e repositórios.
 
 ## Conceitos
 
@@ -71,8 +71,14 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 - [x] Revisões para tópicos concluídos antes da v2 (as atrasadas viram uma só, para hoje)
 - [x] Flashcards por matéria (repetição espaçada estilo Anki simplificado: errei / lembrei / fácil; criar um a um ou colando vários)
 
-### Talvez
-- Sincronização na nuvem
+### Login e nuvem
+- [x] Firebase Auth com e-mail e senha; `AuthGate` decide entre carregamento, login, migração e app
+- [x] Dados em `users/{uid}/{tabela}/{id}`; regras: só o dono lê e grava
+- [x] Cache offline (persistência multiabas); gravações não esperam o servidor
+- [x] Migração dos dados que estavam no aparelho (Dexie) para a conta; o Dexie só é apagado depois de a nuvem confirmar
+- [x] Tempos do Pomodoro na conta (`settings.timer`)
+- Lembretes e o timer em andamento continuam no aparelho (localStorage)
+- Plano grátis (Spark): sem Cloud Functions
 
 ## Design
 

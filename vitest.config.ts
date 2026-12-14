@@ -8,6 +8,6 @@ export default defineConfig({
   test: {
     environment: 'node',
     exclude: [...configDefaults.exclude, 'tests/rules/**', '.claude/**'],
-    setupFiles: ['fake-indexeddb/auto', './src/test/setup.ts'],
+    setupFiles: ['./src/test/setup.ts'],
   },
 })

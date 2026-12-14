@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto' // só a migração lê o Dexie antigo
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Dexie } from 'dexie'
 import type { Backup } from '@/db/backup'

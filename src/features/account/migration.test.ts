@@ -124,6 +124,22 @@ describe('migrateToAccount', () => {
   })
 })
 
+describe('migrateToAccount: falha ao apagar o Dexie', () => {
+  it('não rejeita depois de gravar o registro (os dados já foram enviados)', async () => {
+    await seedLegacy()
+    const legacy = (await readLegacyBackup())!
+    const del = vi.spyOn(legacyDb, 'delete').mockRejectedValueOnce(new Error('bloqueado'))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await expect(migrateToAccount(legacy, 'u1', async () => {})).resolves.toBeUndefined()
+
+    expect(migrationRecord()).toEqual({ status: 'migrated', uid: 'u1' })
+    expect(log).toHaveBeenCalled()
+    del.mockRestore()
+    log.mockRestore()
+  })
+})
+
 describe('discardLegacy', () => {
   it('grava discarded e apaga o Dexie', async () => {
     await seedLegacy()

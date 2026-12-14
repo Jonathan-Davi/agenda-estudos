@@ -49,7 +49,8 @@ export async function migrateToAccount(legacy: Backup, uid: string, confirmServe
   store().saveSettings({ migratedFromDeviceAt: new Date().toISOString() })
   await confirmServer()
   localStorage.setItem(MIGRATION_KEY, JSON.stringify({ status: 'migrated', uid } satisfies MigrationRecord))
-  await deleteLegacyDb()
+  // Os dados já estão na conta: falhar ao apagar o banco antigo não desfaz a migração (com o registro, ele só fica parado).
+  await deleteLegacyDb().catch((e) => console.error('Não foi possível apagar os dados antigos do aparelho', e))
   // Tópicos concluídos que vieram do aparelho ganham suas revisões (o backfill do login rodou antes).
   await backfillReviews().catch((e) => console.error('Não foi possível criar as revisões antigas', e))
 }

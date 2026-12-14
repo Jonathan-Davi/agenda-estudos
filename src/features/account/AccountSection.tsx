@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { LogOut } from 'lucide-react'
 import { buttonClass } from '@/components/ui/Button'
 import { useCurrentUser } from './AuthGate'
-import { forceSignOut, signOutAndClear } from './session'
+import { signOutWithConfirm } from './session'
 
 export function AccountSection() {
   const user = useCurrentUser()
@@ -13,13 +13,7 @@ export function AccountSection() {
     setBusy(true)
     setError(null)
     try {
-      const result = await signOutAndClear()
-      if (
-        result === 'pending-writes' &&
-        window.confirm('Há alterações que ainda não foram para a nuvem e serão perdidas. Sair mesmo assim?')
-      ) {
-        await forceSignOut()
-      }
+      await signOutWithConfirm()
     } catch (e) {
       console.error(e)
       setError('Não foi possível sair agora. Tente de novo.')

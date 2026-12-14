@@ -6,6 +6,7 @@ import { FormError } from '@/components/ui/FormError'
 import { backupCounts, downloadBackup, type Backup } from '@/db/backup'
 import { readLegacyBackup } from '@/db/legacy/dexie'
 import { getDb } from '@/lib/firebase'
+import { signOutWithConfirm } from './session'
 import { accountIsEmptyOnServer, discardLegacy, migrateToAccount, migrationRecord, shouldOfferMigration } from './migration'
 
 type State =
@@ -90,8 +91,11 @@ export function MigrationGate({ uid, children }: { uid: string; children: ReactN
     )
   }
 
-  const c = backupCounts(state.legacy)
-  const summary = `${c.tracks} trilhas, ${c.subjects} matérias, ${c.topics} tópicos, ${c.sessions} sessões`
+  const summary = describeCounts(state.legacy)
+  // Sem gravar registro: a oferta volta na próxima abertura.
+  const exits = (
+    <Exits disabled={state.kind === 'account-has-data' && state.busy} onLater={() => setState({ kind: 'none' })} />
+  )
 
   if (state.kind === 'offer') {
     const { legacy } = state
@@ -127,6 +131,7 @@ export function MigrationGate({ uid, children }: { uid: string; children: ReactN
             <button className={buttonClass('secondary')} onClick={() => downloadBackup(legacy)}>
               Baixar uma cópia antes
             </button>
+            {exits}
           </>
         )}
       </Screen>
@@ -154,8 +159,8 @@ export function MigrationGate({ uid, children }: { uid: string; children: ReactN
     <Screen>
       <h1 className="m-0 font-display text-xl font-semibold">Dados antigos neste aparelho</h1>
       <p className="m-0 text-sm text-text-2">
-        Esta conta já tem dados, então os deste aparelho não foram enviados para ela ({summary}). Baixe uma
-        cópia se quiser guardar.
+        Esta conta já tem dados. Os dados guardados neste aparelho ({summary}) não serão misturados com ela. Baixe
+        uma cópia se quiser guardar.
       </p>
       <FormError message={state.error} />
       <button className={buttonClass('primary')} disabled={state.busy} onClick={() => downloadBackup(legacy)}>
@@ -164,7 +169,63 @@ export function MigrationGate({ uid, children }: { uid: string; children: ReactN
       <button className={buttonClass('danger')} disabled={state.busy} onClick={discard}>
         Descartar
       </button>
+      {exits}
     </Screen>
+  )
+}
+
+const TABLE_LABELS: Record<keyof ReturnType<typeof backupCounts>, [string, string]> = {
+  tracks: ['trilha', 'trilhas'],
+  subjects: ['matéria', 'matérias'],
+  topics: ['tópico', 'tópicos'],
+  deadlines: ['prazo', 'prazos'],
+  blocks: ['bloco do cronograma', 'blocos do cronograma'],
+  sessions: ['sessão de estudo', 'sessões de estudo'],
+  questionLogs: ['registro de questões', 'registros de questões'],
+  reviews: ['revisão', 'revisões'],
+  flashcards: ['flashcard', 'flashcards'],
+}
+
+/** "1 trilha, 3 matérias, …" só com as tabelas que têm algo. */
+function describeCounts(legacy: Backup): string {
+  return Object.entries(backupCounts(legacy))
+    .filter(([, n]) => n > 0)
+    .map(([table, n]) => `${n} ${TABLE_LABELS[table as keyof typeof TABLE_LABELS][n === 1 ? 0 : 1]}`)
+    .join(', ')
+}
+
+/** Saídas que não mexem nos dados: entrar no app sem decidir agora, ou sair da conta. */
+function Exits({ disabled, onLater }: { disabled: boolean; onLater: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleSignOut() {
+    setBusy(true)
+    setError(null)
+    try {
+      await signOutWithConfirm()
+    } catch (e) {
+      console.error(e)
+      setError('Não foi possível sair agora. Tente de novo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <button className={buttonClass('ghost')} disabled={disabled || busy} onClick={onLater}>
+        Agora não
+      </button>
+      <button
+        className="text-sm text-muted underline underline-offset-4 hover:text-text disabled:opacity-40"
+        disabled={disabled || busy}
+        onClick={handleSignOut}
+      >
+        Sair da conta
+      </button>
+      <FormError message={error} />
+    </>
   )
 }
 

@@ -37,3 +37,14 @@ export async function forceSignOut(): Promise<void> {
     location.assign('/')
   }
 }
+
+/** Sair pela interface: se algo não subiu, pergunta antes de perder. Lança se não conseguir sair. */
+export async function signOutWithConfirm(): Promise<void> {
+  const result = await signOutAndClear()
+  if (
+    result === 'pending-writes' &&
+    window.confirm('Há alterações que ainda não foram para a nuvem e serão perdidas. Sair mesmo assim?')
+  ) {
+    await forceSignOut()
+  }
+}

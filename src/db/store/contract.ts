@@ -3,7 +3,12 @@ import type { TimerSettings } from '@/features/timer/timerMachine'
 import { REMOVE, type DataStore } from './types'
 
 // Sem imports do Firebase: a mesma suíte roda contra a memória e contra o emulador do Firestore.
-export function runStoreContract(name: string, make: () => Promise<DataStore> | DataStore) {
+export function runStoreContract(
+  name: string,
+  make: () => Promise<DataStore> | DataStore,
+  /** Espera as gravações pendentes chegarem ao servidor (só faz sentido em stores com servidor). */
+  settle: () => Promise<void> = async () => {},
+) {
   describe(`contrato DataStore: ${name}`, () => {
     it('set/get/list devolvem o objeto, sem campos undefined', async () => {
       const s = await make()
@@ -51,6 +56,15 @@ export function runStoreContract(name: string, make: () => Promise<DataStore> | 
       await vi.waitFor(async () => expect(await s.get('subjects', 'ok')).toEqual({ id: 'ok' }))
       expect(await s.get('subjects', 'fantasma')).toBeUndefined()
       expect(await s.list('subjects')).toEqual([{ id: 'ok' }])
+    })
+
+    it('update de documento cuja gravação o servidor já confirmou aplica', async () => {
+      const s = await make()
+      s.write([{ type: 'set', table: 'subjects', value: { id: 'a', x: 1 } }])
+      await s.get('subjects', 'a')
+      await settle()
+      s.write([{ type: 'update', table: 'subjects', id: 'a', changes: { x: 2 } }])
+      await vi.waitFor(async () => expect(await s.get('subjects', 'a')).toEqual({ id: 'a', x: 2 }))
     })
 
     it('update no mesmo write de um set anterior aplica', async () => {

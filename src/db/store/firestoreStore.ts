@@ -1,7 +1,8 @@
 import {
-  collection, deleteField, doc, getDoc, getDocFromCache, getDocs, onSnapshot,
+  collection, deleteField, doc, getDoc, getDocFromCache, getDocs, getDocsFromCache, onSnapshot,
   query, setDoc, where, writeBatch, type Firestore, type QueryConstraint,
 } from 'firebase/firestore'
+import { readWithFallback } from './readFallback'
 import { REMOVE, type DataStore, type Filter, type TableName, type UserSettings, type WriteOp } from './types'
 
 const BATCH = 500
@@ -66,12 +67,15 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   const store: DataStore = {
     async get<T>(table: TableName, id: string) {
       await queue
-      const snap = await getDoc(ref(table, id))
-      return snap.exists() ? (snap.data() as T) : undefined
+      const r = ref(table, id)
+      // Miss no cache = não existe neste aparelho.
+      const snap = await readWithFallback(() => getDoc(r), () => getDocFromCache(r).catch(() => null))
+      return snap?.exists() ? (snap.data() as T) : undefined
     },
     async list<T>(table: TableName, filters: Filter[] = []) {
       await queue
-      const snap = await getDocs(query(col(table), ...constraints(filters)))
+      const q = query(col(table), ...constraints(filters))
+      const snap = await readWithFallback(() => getDocs(q), () => getDocsFromCache(q))
       return snap.docs.map((d) => d.data() as T)
     },
     watch<T>(table: TableName, filters: Filter[], onChange: (rows: T[]) => void) {
@@ -90,8 +94,8 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     },
     async getSettings() {
       await queue
-      const snap = await getDoc(userRef)
-      return ((snap.data()?.settings as UserSettings | undefined) ?? {})
+      const snap = await readWithFallback(() => getDoc(userRef), () => getDocFromCache(userRef).catch(() => null))
+      return ((snap?.data()?.settings as UserSettings | undefined) ?? {})
     },
     watchSettings(onChange: (s: UserSettings) => void) {
       return onSnapshot(

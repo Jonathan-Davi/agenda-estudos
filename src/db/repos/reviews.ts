@@ -79,9 +79,10 @@ export function backfillReviews(today = new Date()) {
     for (const topic of done) {
       if (existing.has(topic.id)) continue
       const completedAt = topic.completedAt ? new Date(topic.completedAt) : today
-      for (const dueDate of backfillDueDates(completedAt, today)) {
-        ops.push({ type: 'set', table: 'reviews', value: { id: newId(), topicId: topic.id, dueDate } })
-      }
+      // Ids fixos: se a leitura de revisões vier incompleta (cache), regravar sobrescreve em vez de duplicar.
+      backfillDueDates(completedAt, today).forEach((dueDate, i) => {
+        ops.push({ type: 'set', table: 'reviews', value: { id: `${topic.id}-backfill-${i}`, topicId: topic.id, dueDate } })
+      })
       count++
     }
     if (ops.length) store().write(ops)

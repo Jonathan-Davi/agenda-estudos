@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { store } from './store'
+import { setStore, store } from './store'
 import type { Review, Topic } from './types'
 import {
   backfillDueDates,
@@ -107,5 +107,23 @@ describe('revisões de tópicos concluídos antes da v2', () => {
     expect(await reviewsOf(withReviews)).toEqual(before)
     expect(await backfillReviews(today)).toBe(0)
     expect(await reviewCount()).toBe(4)
+  })
+
+  it('é idempotente mesmo se a leitura das revisões existentes vier vazia', async () => {
+    const old = await makeTopic()
+    store().write([{ type: 'update', table: 'topics', id: old, changes: { status: 'done', completedAt: new Date(2026, 10, 1).toISOString() } }])
+    await backfillReviews(today)
+    const expected = (await reviewsOf(old)).length
+    expect(expected).toBe(1)
+
+    // Simula leitura incompleta do cache: as revisões não aparecem na listagem.
+    const real = store()
+    const blind = { ...real, list: (t: never, f?: never) => (t === 'reviews' ? Promise.resolve([]) : real.list(t, f)) }
+    setStore(blind as typeof real)
+    await backfillReviews(today)
+    await backfillReviews(today)
+    setStore(real)
+
+    expect(await reviewsOf(old)).toHaveLength(expected)
   })
 })

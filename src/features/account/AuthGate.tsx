@@ -1,8 +1,7 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { onAuthStateChanged, type User } from 'firebase/auth'
 import { buttonClass } from '@/components/ui/Button'
 import { AppIcon } from '@/components/ui/AppIcon'
-import { backfillReviews } from '@/db/repos'
 import { setStore } from '@/db/store'
 import { createFirestoreStore } from '@/db/store/firestoreStore'
 import { auth, finishPendingCacheClear, getDb } from '@/lib/firebase'
@@ -23,8 +22,6 @@ export function useCurrentUser(): User {
 export function AuthGate({ children }: { children: ReactNode }) {
   // undefined = ainda não sabemos; null = sem usuário.
   const [user, setUser] = useState<User | null | undefined>(undefined)
-  const backfilledUid = useRef<string | null>(null)
-
   const [cacheClearFailed, setCacheClearFailed] = useState(false)
 
   useEffect(() => {
@@ -46,14 +43,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
         if (u) {
           setStore(createFirestoreStore(getDb(), u.uid))
           stopSettings = syncTimerSettings()
-          if (backfilledUid.current !== u.uid) {
-            backfilledUid.current = u.uid
-            // Tópicos concluídos antes da revisão espaçada (ou vindos de backup antigo) ganham suas revisões.
-            backfillReviews().catch((e) => console.error('Não foi possível criar as revisões antigas', e))
-          }
+          // Sem backfill de revisões aqui: lendo de um cache parcial ele recriaria revisões já feitas.
+          // Ele roda depois da migração e da restauração de backup, de onde vêm os dados antigos.
         } else {
           setStore(null)
-          backfilledUid.current = null
         }
         setUser(u)
       })

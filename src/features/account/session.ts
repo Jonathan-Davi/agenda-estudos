@@ -23,8 +23,9 @@ export async function signOutAndClear(): Promise<'ok' | 'pending-writes'> {
 
 /** Sai de qualquer jeito e limpa tudo do aparelho (cache do Firestore e timer em andamento). */
 export async function forceSignOut(): Promise<void> {
+  // Se o signOut falhar, a pessoa continua logada: relança para a tela avisar e não mexe em mais nada.
+  await signOut(auth)
   try {
-    await signOut(auth)
     useTimerStore.getState().clearForSignOut()
     setStore(null)
     await resetDb()

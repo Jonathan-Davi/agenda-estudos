@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { onAuthStateChanged, type User } from 'firebase/auth'
+import { buttonClass } from '@/components/ui/Button'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { backfillReviews } from '@/db/repos'
 import { setStore } from '@/db/store'
@@ -22,13 +23,20 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const backfilledUid = useRef<string | null>(null)
 
-  useEffect(
-    () =>
-      onAuthStateChanged(auth, async (u) => {
+  const [cacheClearFailed, setCacheClearFailed] = useState(false)
+  const [retrying, setRetrying] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    let unsubscribe: (() => void) | undefined
+    ;(async () => {
+      // Antes de decidir qualquer coisa, termina a limpeza de cache que uma saída anterior não conseguiu fazer.
+      const cleared = await finishPendingCacheClear()
+      if (cancelled) return
+      setCacheClearFailed(!cleared)
+      unsubscribe = onAuthStateChanged(auth, (u) => {
         // O store precisa estar pronto antes de os filhos renderizarem.
         if (u) {
-          // Termina a limpeza de cache que uma saída anterior não conseguiu fazer.
-          await finishPendingCacheClear()
           setStore(createFirestoreStore(getDb(), u.uid))
           if (backfilledUid.current !== u.uid) {
             backfilledUid.current = u.uid
@@ -40,8 +48,30 @@ export function AuthGate({ children }: { children: ReactNode }) {
           backfilledUid.current = null
         }
         setUser(u)
-      }),
-    [],
+      })
+    })()
+    return () => {
+      cancelled = true
+      unsubscribe?.()
+    }
+  }, [])
+
+  async function retryClear() {
+    setRetrying(true)
+    try {
+      setCacheClearFailed(!(await finishPendingCacheClear()))
+    } finally {
+      setRetrying(false)
+    }
+  }
+
+  const notice = cacheClearFailed && (
+    <div role="alert" className="flex flex-col items-start gap-3 border-b border-border bg-surface p-4 text-sm text-text-2">
+      <p className="m-0">Feche as outras abas da Agenda para terminar de sair da conta.</p>
+      <button className={buttonClass('primary')} disabled={retrying} onClick={retryClear}>
+        Tentar de novo
+      </button>
+    </div>
   )
 
   if (user === undefined) {
@@ -52,8 +82,20 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </div>
     )
   }
-  if (!user) return <LoginPage />
+  if (!user) {
+    return (
+      <>
+        {notice}
+        <LoginPage />
+      </>
+    )
+  }
 
   // A migração dos dados antigos (Task 7) envolve os filhos aqui.
-  return <UserContext.Provider value={user}>{children}</UserContext.Provider>
+  return (
+    <UserContext.Provider value={user}>
+      {notice}
+      {children}
+    </UserContext.Provider>
+  )
 }

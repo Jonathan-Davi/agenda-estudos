@@ -51,11 +51,6 @@ export async function finishPendingCacheClear(): Promise<boolean> {
     return true
   } catch (e) {
     console.error(e)
-    window.dispatchEvent(
-      new CustomEvent('store-error', {
-        detail: new Error('Feche as outras abas da Agenda para terminar de sair da conta.'),
-      }),
-    )
     return false
   }
 }

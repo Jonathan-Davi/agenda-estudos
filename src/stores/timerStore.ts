@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { saveSession } from '@/db/repos'
-import { db } from '@/db/schema'
+import { store } from '@/db/store'
 import {
   DEFAULT_SETTINGS,
   finish,
@@ -48,7 +48,7 @@ export const useTimerStore = create<TimerStore>()(
         set({ timer: t.state })
         if (t.phaseEnded) notifyPhaseEnd(t.phaseEnded)
         // A matéria pode ter sido apagada com o timer rodando; nesse caso não há onde salvar.
-        if (t.finished && subjectId && (await db.subjects.get(subjectId))) {
+        if (t.finished && subjectId && (await store().get('subjects', subjectId))) {
           await saveSession(
             { subjectId, topicId: topicId ?? undefined, ...t.finished },
             `timer-${t.finished.startedAt}`,

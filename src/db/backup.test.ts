@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { db } from './schema'
+import { store } from './store'
 import { clearAllData, seedExampleData } from './seed'
-import { backupCounts, backupFileName, exportBackup, parseBackup, restoreBackup } from './backup'
+import { backupCounts, backupFileName, backupOps, exportBackup, parseBackup, restoreBackup } from './backup'
 
 beforeEach(clearAllData)
 
@@ -12,12 +12,12 @@ describe('backup', () => {
     const text = JSON.stringify(before)
 
     await clearAllData()
-    await db.tracks.add({ id: 'sobra', name: 'Vai sumir', type: 'faculdade', color: '#fff' })
+    store().write([{ type: 'set', table: 'tracks', value: { id: 'sobra', name: 'Vai sumir', type: 'faculdade', color: '#fff' } }])
 
     await restoreBackup(parseBackup(text))
     const after = await exportBackup()
     expect(after.tables).toEqual(before.tables)
-    expect(await db.tracks.get('sobra')).toBeUndefined()
+    expect(await store().get('tracks', 'sobra')).toBeUndefined()
     expect(backupCounts(after).topics).toBe(24)
   })
 
@@ -35,19 +35,17 @@ describe('backup', () => {
     expect(b.tables.reviews).toEqual([])
   })
 
-  it('se a restauração falhar no meio, os dados antigos ficam', async () => {
+  it('restaurar substitui o que existe; sem replace, só acrescenta', async () => {
     await seedExampleData()
-    const original = await db.topics.count()
-    const bad = parseBackup(
-      JSON.stringify({
-        app: 'agenda-estudos',
-        version: 1,
-        exportedAt: '',
-        tables: { tracks: [{ id: 'a' }, { id: 'a' }] }, // id repetido: bulkAdd falha
-      }),
-    )
-    await expect(restoreBackup(bad)).rejects.toThrow()
-    expect(await db.topics.count()).toBe(original)
+    const backup = await exportBackup()
+    store().write([{ type: 'set', table: 'tracks', value: { id: 'sobra', name: 'Extra', type: 'faculdade', color: '#fff' } }])
+
+    store().write(await backupOps(backup, { replace: false }))
+    expect(await store().get('tracks', 'sobra')).toBeDefined()
+
+    store().write(await backupOps(backup, { replace: true }))
+    expect(await store().get('tracks', 'sobra')).toBeUndefined()
+    expect((await exportBackup()).tables).toEqual(backup.tables)
   })
 
   it('nome do arquivo usa a data local', () => {

@@ -1,4 +1,5 @@
-import { db, newId } from '../schema'
+import { newId } from '../schema'
+import { store } from '../store'
 import type { QuestionLog, StudySession } from '../types'
 
 export type SessionInput = Omit<StudySession, 'id'>
@@ -9,12 +10,12 @@ export type QuestionLogInput = Omit<QuestionLog, 'id'>
  * (o timer usa isso: se duas abas encerrarem o mesmo foco, fica uma sessão só).
  */
 export async function saveSession(input: SessionInput, id: string = newId()) {
-  await db.sessions.put({ ...input, id })
+  store().write([{ type: 'set', table: 'sessions', value: { ...input, id } }])
   return id
 }
 
 export function deleteSession(id: string) {
-  return db.sessions.delete(id)
+  store().write([{ type: 'delete', table: 'sessions', id }])
 }
 
 export async function logQuestions(input: QuestionLogInput) {
@@ -22,10 +23,10 @@ export async function logQuestions(input: QuestionLogInput) {
     throw new Error('Número de acertos precisa estar entre 0 e o total de questões.')
   }
   const id = newId()
-  await db.questionLogs.add({ ...input, id })
+  store().write([{ type: 'set', table: 'questionLogs', value: { ...input, id } }])
   return id
 }
 
 export function deleteQuestionLog(id: string) {
-  return db.questionLogs.delete(id)
+  store().write([{ type: 'delete', table: 'questionLogs', id }])
 }

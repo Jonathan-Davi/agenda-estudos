@@ -1,6 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { db } from './schema'
-import { clearAllData, seedExampleData } from './seed'
+import { describe, expect, it } from 'vitest'
+import { seedExampleData } from './seed'
 import { store, type TableName } from './store'
 import { BACKUP_TABLES } from './tables'
 import type { Flashcard, Topic } from './types'
@@ -22,8 +21,6 @@ import {
   setTopicStatus,
 } from './repos'
 
-const countDexie = async () =>
-  Object.fromEntries(await Promise.all(db.tables.map(async (t) => [t.name, await t.count()] as const)))
 const rows = (table: TableName) => store().list<Record<string, unknown> & { id: string }>(table)
 const countAll = async () =>
   Object.fromEntries(await Promise.all(BACKUP_TABLES.map(async (t) => [t, (await rows(t)).length] as const)))
@@ -35,9 +32,6 @@ async function makeSubject() {
   const subjectId = await createSubject({ trackId, name: 'Português', color: '#F2A65A', weeklyGoalMinutes: 300 })
   return { trackId, subjectId }
 }
-
-// planning.ts e seed.ts ainda usam o Dexie (tarefas seguintes); só esses testes precisam limpá-lo.
-const resetDexie = () => beforeEach(clearAllData)
 
 describe('tópicos', () => {
   it('cria tópicos em sequência de ordem', async () => {
@@ -174,12 +168,11 @@ describe('exclusão em cascata', () => {
 })
 
 describe('agenda', () => {
-  resetDexie()
   it('cria cópias do bloco nas semanas seguintes, no mesmo dia da semana', async () => {
     const { subjectId } = await makeSubject()
     // 28/12/2026 é segunda; as cópias atravessam a virada do ano.
     await createBlock({ subjectId, date: '2026-12-28', start: '08:00', end: '09:30' }, 2)
-    const dates = (await db.blocks.toArray()).map((b) => b.date).sort()
+    const dates = (await rows('blocks')).map((b) => b.date).sort()
     expect(dates).toEqual(['2026-12-28', '2027-01-04', '2027-01-11'])
   })
 
@@ -188,7 +181,7 @@ describe('agenda', () => {
     await expect(createBlock({ subjectId, date: '2026-12-11', start: '10:00', end: '09:00' })).rejects.toThrow()
     const [id] = await createBlock({ subjectId, date: '2026-12-11', start: '08:00', end: '09:00' })
     await expect(updateBlock(id, { end: '07:30' })).rejects.toThrow()
-    expect((await db.blocks.get(id))?.end).toBe('09:00')
+    expect((await store().get<{ end: string }>('blocks', id))?.end).toBe('09:00')
   })
 
   it('calcula duração e detecta sobreposição', () => {
@@ -204,7 +197,6 @@ describe('agenda', () => {
 })
 
 describe('registro de questões', () => {
-  resetDexie()
   it('recusa acertos maiores que o total', async () => {
     const { subjectId } = await makeSubject()
     await expect(logQuestions({ subjectId, date: '2026-12-11', total: 10, correct: 11 })).rejects.toThrow()
@@ -212,24 +204,23 @@ describe('registro de questões', () => {
 })
 
 describe('dados de exemplo', () => {
-  resetDexie()
   it('carrega com o banco vazio e se recusa a carregar de novo', async () => {
     await seedExampleData()
-    const counts = await countDexie() // seed.ts ainda grava no Dexie
+    const counts = await countAll()
     expect(counts.tracks).toBe(2)
     expect(counts.subjects).toBe(6)
     expect(counts.topics).toBeGreaterThan(0)
     await expect(seedExampleData()).rejects.toThrow()
-    expect(await db.tracks.count()).toBe(2)
+    expect(await rows('tracks')).toHaveLength(2)
   })
 
   it('todos os registros apontam para matérias e tópicos que existem', async () => {
     await seedExampleData()
-    const subjectIds = new Set(await db.subjects.toCollection().primaryKeys())
-    const topicIds = new Set(await db.topics.toCollection().primaryKeys())
-    for (const table of [db.topics, db.deadlines, db.blocks, db.sessions, db.questionLogs]) {
-      for (const row of await table.toArray()) expect(subjectIds.has(row.subjectId)).toBe(true)
+    const subjectIds = new Set((await rows('subjects')).map((r) => r.id))
+    const topicIds = new Set((await rows('topics')).map((r) => r.id))
+    for (const table of ['topics', 'deadlines', 'blocks', 'sessions', 'questionLogs'] as const) {
+      for (const row of await rows(table)) expect(subjectIds.has(row.subjectId as string)).toBe(true)
     }
-    for (const b of await db.blocks.toArray()) if (b.topicId) expect(topicIds.has(b.topicId)).toBe(true)
+    for (const b of await rows('blocks')) if (b.topicId) expect(topicIds.has(b.topicId as string)).toBe(true)
   })
 })

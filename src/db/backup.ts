@@ -1,4 +1,4 @@
-import { db } from './schema'
+import { store, type WriteOp } from './store'
 import { backfillReviews } from './repos/reviews'
 
 import { BACKUP_TABLES } from './tables'
@@ -16,15 +16,39 @@ export interface Backup {
 }
 
 export async function exportBackup(): Promise<Backup> {
-  return db.transaction('r', db.tables, async () => {
-    const entries = await Promise.all(BACKUP_TABLES.map(async (name) => [name, await db.table(name).toArray()] as const))
-    return {
-      app: 'agenda-estudos',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      tables: Object.fromEntries(entries) as Backup['tables'],
-    }
-  })
+  const entries = await Promise.all(
+    BACKUP_TABLES.map(async (name) => [name, await store().list<Record<string, unknown>>(name)] as const),
+  )
+  return {
+    app: 'agenda-estudos',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    tables: Object.fromEntries(entries) as Backup['tables'],
+  }
+}
+
+/** Operações que apagam todos os documentos das 9 tabelas, menos os ids em `keep` (esses serão regravados). */
+export async function deleteAllOps(keep: Partial<Record<TableName, Set<string>>> = {}): Promise<WriteOp[]> {
+  const parts = await Promise.all(
+    BACKUP_TABLES.map(async (table) => {
+      const rows = await store().list<{ id: string }>(table)
+      return rows.filter((r) => !keep[table]?.has(r.id)).map((r): WriteOp => ({ type: 'delete', table, id: r.id }))
+    }),
+  )
+  return parts.flat()
+}
+
+/**
+ * Operações que gravam o backup. Com `replace`, apagam antes o que existe e não está no backup
+ * (o que está é sobrescrito pelo `set`); sem `replace`, só acrescentam/sobrescrevem (migração).
+ */
+export async function backupOps(b: Backup, { replace }: { replace: boolean }): Promise<WriteOp[]> {
+  const keep = Object.fromEntries(BACKUP_TABLES.map((t) => [t, new Set(b.tables[t].map((r) => r.id as string))]))
+  const ops = replace ? await deleteAllOps(keep) : []
+  for (const table of BACKUP_TABLES) {
+    for (const value of b.tables[table]) ops.push({ type: 'set', table, value: value as { id: string } & Record<string, unknown> })
+  }
+  return ops
 }
 
 /** Lê o texto de um arquivo de backup. Lança um erro com mensagem amigável se o arquivo não servir. */
@@ -53,12 +77,9 @@ export function parseBackup(text: string): Backup {
   return data as unknown as Backup
 }
 
-/** Substitui todos os dados do aparelho pelos do backup. Tudo ou nada: se falhar, nada muda. */
+/** Substitui todos os dados da conta pelos do backup. */
 export async function restoreBackup(backup: Backup) {
-  await db.transaction('rw', db.tables, async () => {
-    for (const name of BACKUP_TABLES) await db.table(name).clear()
-    for (const name of BACKUP_TABLES) await db.table(name).bulkAdd(backup.tables[name])
-  })
+  store().write(await backupOps(backup, { replace: true }))
   // Backup de antes da revisão espaçada: os tópicos concluídos ganham suas revisões.
   await backfillReviews()
 }

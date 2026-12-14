@@ -1,12 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { db } from '@/db/schema'
-import { clearAllData } from '@/db/seed'
+import { describe, expect, it, vi } from 'vitest'
+import { store } from '@/db/store'
+import type { Flashcard, Topic } from '@/db/types'
 import { createSubject, createTopic, createTrack } from '@/db/repos'
 import { ImportError, parseContentFile, parseCsv } from './contentFile'
 import { importContent } from './importContent'
 import { CSV_TEMPLATE, JSON_TEMPLATE } from './templates'
-
-beforeEach(clearAllData)
 
 describe('parseCsv', () => {
   it('detecta o separador e respeita aspas', () => {
@@ -59,17 +57,20 @@ describe('importContent', () => {
     await createTopic(subjectId, 'CRASE')
 
     const content = parseContentFile('modelo.csv', CSV_TEMPLATE)
+    const write = vi.spyOn(store(), 'write')
     const preview = await importContent(content, { dryRun: true })
     expect(preview).toEqual({ newTracks: 1, newSubjects: 2, existingSubjects: 1, newTopics: 4, newCards: 2, skipped: 1 })
-    expect(await db.topics.count()).toBe(1)
+    expect(await store().list('topics')).toHaveLength(1)
+    expect(write).not.toHaveBeenCalled()
 
     expect(await importContent(content)).toEqual(preview)
-    const topics = await db.topics.where('subjectId').equals(subjectId).sortBy('order')
+    expect(write).toHaveBeenCalledTimes(1)
+    const topics = (await store().list<Topic>('topics', [['subjectId', '==', subjectId]])).sort((a, b) => a.order - b.order)
     expect(topics.map((t) => [t.title, t.order])).toEqual([
       ['CRASE', 0],
       ['Concordância verbal', 1],
     ])
-    const card = await db.flashcards.where('subjectId').equals(subjectId).first()
+    const [card] = await store().list<Flashcard>('flashcards', [['subjectId', '==', subjectId]])
     expect(card?.topicId).toBe(topics[0].id)
 
     // Importar de novo não acrescenta nada.

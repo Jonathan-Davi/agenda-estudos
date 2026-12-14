@@ -1,6 +1,7 @@
 import { addWeeks } from 'date-fns'
 import { parseISODate, toISODate } from '@/lib/dates'
-import { db, newId } from '../schema'
+import { newId } from '../schema'
+import { store } from '../store'
 import type { Deadline, ScheduleBlock } from '../types'
 
 export type DeadlineInput = Omit<Deadline, 'id' | 'done'>
@@ -8,16 +9,16 @@ export type BlockInput = Omit<ScheduleBlock, 'id'>
 
 export async function createDeadline(input: DeadlineInput) {
   const id = newId()
-  await db.deadlines.add({ ...input, title: input.title.trim(), id, done: false })
+  store().write([{ type: 'set', table: 'deadlines', value: { ...input, title: input.title.trim(), id, done: false } }])
   return id
 }
 
 export function updateDeadline(id: string, changes: Partial<Omit<Deadline, 'id'>>) {
-  return db.deadlines.update(id, changes)
+  store().write([{ type: 'update', table: 'deadlines', id, changes }])
 }
 
 export function deleteDeadline(id: string) {
-  return db.deadlines.delete(id)
+  store().write([{ type: 'delete', table: 'deadlines', id }])
 }
 
 function assertValidTimes({ start, end }: { start: string; end: string }) {
@@ -38,19 +39,19 @@ export async function createBlock(input: BlockInput, repeatWeeks = 0) {
     id: newId(),
     date: toISODate(addWeeks(first, i)),
   }))
-  await db.blocks.bulkAdd(blocks)
+  store().write(blocks.map((b) => ({ type: 'set' as const, table: 'blocks' as const, value: { ...b } })))
   return blocks.map((b) => b.id)
 }
 
 export async function updateBlock(id: string, changes: Partial<BlockInput>) {
-  const current = await db.blocks.get(id)
+  const current = await store().get<ScheduleBlock>('blocks', id)
   if (!current) return
   assertValidTimes({ ...current, ...changes })
-  await db.blocks.update(id, changes)
+  store().write([{ type: 'update', table: 'blocks', id, changes }])
 }
 
 export function deleteBlock(id: string) {
-  return db.blocks.delete(id)
+  store().write([{ type: 'delete', table: 'blocks', id }])
 }
 
 /** Minutos entre 'HH:mm' e 'HH:mm'. */

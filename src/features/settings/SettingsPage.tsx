@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { useTableCounts } from '@/db/hooks'
 import { clearAllData, seedExampleData } from '@/db/seed'
 import { requestPersistentStorage } from '@/db/persist'
+import { AccountSection } from '@/features/account/AccountSection'
 import { BackupSection } from './BackupSection'
 import { ImportSection } from '@/features/import/ImportSection'
 import { ReminderSection } from './ReminderSection'
@@ -67,6 +68,8 @@ export function SettingsPage() {
       <PageHeader title="Ajustes" />
 
       <div className="flex flex-col gap-4">
+        <AccountSection />
+
         <section className="rounded-2xl border border-border bg-surface p-4">
           <h2 className="mb-3 font-display text-lg font-semibold">Dados salvos neste aparelho</h2>
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">

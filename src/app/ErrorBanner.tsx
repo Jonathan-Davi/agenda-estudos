@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
-import { errorMessage } from './AppError'
+import { bannerMessage } from './bannerMessage'
 
 /**
  * Mostra erros que escaparam (promessas rejeitadas sem tratamento, erros de script),
@@ -11,7 +11,7 @@ export function ErrorBanner() {
 
   useEffect(() => {
     const show = (error: unknown) => {
-      const text = errorMessage(error)
+      const text = bannerMessage(error)
       // Falhas do service worker não afetam o uso do app; o aviso de atualização cuida delas.
       if (/service ?worker|sw\.js/i.test(text)) return
       setMessage(text)

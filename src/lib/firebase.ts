@@ -17,8 +17,8 @@ export const firebaseApp = initializeApp({
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 })
 
-// Só para testar localmente com os emuladores (npm run emulators); em produção a variável não existe.
-const useEmulator = import.meta.env.VITE_FIREBASE_EMULATOR === 'true'
+// Só para testar localmente com os emuladores (npm run emulators); nunca num build de produção.
+const useEmulator = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATOR === 'true'
 
 export const auth = getAuth(firebaseApp)
 if (useEmulator) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })

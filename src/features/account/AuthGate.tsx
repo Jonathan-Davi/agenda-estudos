@@ -24,7 +24,6 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const backfilledUid = useRef<string | null>(null)
 
   const [cacheClearFailed, setCacheClearFailed] = useState(false)
-  const [retrying, setRetrying] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -33,7 +32,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
       // Antes de decidir qualquer coisa, termina a limpeza de cache que uma saída anterior não conseguiu fazer.
       const cleared = await finishPendingCacheClear()
       if (cancelled) return
-      setCacheClearFailed(!cleared)
+      if (!cleared) {
+        setCacheClearFailed(true)
+        return
+      }
       unsubscribe = onAuthStateChanged(auth, (u) => {
         // O store precisa estar pronto antes de os filhos renderizarem.
         if (u) {
@@ -56,23 +58,20 @@ export function AuthGate({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  async function retryClear() {
-    setRetrying(true)
-    try {
-      setCacheClearFailed(!(await finishPendingCacheClear()))
-    } finally {
-      setRetrying(false)
-    }
+  // Sem limpar o cache anterior nada pode rodar; recarregar refaz a limpeza antes de qualquer getDb().
+  if (cacheClearFailed) {
+    return (
+      <main role="alert" className="flex min-h-dvh items-center justify-center px-4 py-8">
+        <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-border bg-surface p-6 text-center">
+          <AppIcon size={48} />
+          <p className="m-0 text-sm text-text-2">Feche as outras abas da Agenda para terminar de sair da conta.</p>
+          <button className={buttonClass('primary')} onClick={() => location.reload()}>
+            Tentar de novo
+          </button>
+        </div>
+      </main>
+    )
   }
-
-  const notice = cacheClearFailed && (
-    <div role="alert" className="flex flex-col items-start gap-3 border-b border-border bg-surface p-4 text-sm text-text-2">
-      <p className="m-0">Feche as outras abas da Agenda para terminar de sair da conta.</p>
-      <button className={buttonClass('primary')} disabled={retrying} onClick={retryClear}>
-        Tentar de novo
-      </button>
-    </div>
-  )
 
   if (user === undefined) {
     return (
@@ -82,20 +81,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </div>
     )
   }
-  if (!user) {
-    return (
-      <>
-        {notice}
-        <LoginPage />
-      </>
-    )
-  }
+  if (!user) return <LoginPage />
 
   // A migração dos dados antigos (Task 7) envolve os filhos aqui.
   return (
-    <UserContext.Provider value={user}>
-      {notice}
-      {children}
-    </UserContext.Provider>
+<UserContext.Provider value={user}>{children}</UserContext.Provider>
   )
 }

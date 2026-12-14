@@ -40,11 +40,19 @@ export function flagCacheClear(): void {
  * Se a saída anterior não conseguiu apagar o cache, tenta agora, antes de o app usar o Firestore.
  * Assíncrono de propósito: getDb() continua síncrono. Devolve false se ainda não deu.
  */
-export async function finishPendingCacheClear(): Promise<boolean> {
-  if (!localStorage.getItem(CLEAR_FLAG)) return true
-  const old = getDb()
-  db = null
+export function finishPendingCacheClear(): Promise<boolean> {
+  // Uma única execução por carregamento (o StrictMode roda o efeito duas vezes em dev).
+  pendingClear ??= doPendingClear()
+  return pendingClear
+}
+
+let pendingClear: Promise<boolean> | null = null
+
+async function doPendingClear(): Promise<boolean> {
   try {
+    if (!localStorage.getItem(CLEAR_FLAG)) return true
+    const old = getDb()
+    db = null
     await terminate(old)
     await clearIndexedDbPersistence(old)
     localStorage.removeItem(CLEAR_FLAG)

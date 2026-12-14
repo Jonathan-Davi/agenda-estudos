@@ -120,7 +120,8 @@ enquanto carregam) e as mesmas funções dos repositórios (`src/db/repos/*`). M
   viram **gravações em lote** (`writeBatch`, até 500 operações por lote; dividir quando passar). Transações do
   Firestore não funcionam offline, por isso não são usadas. As leituras que essas operações precisam fazer antes
   (ex.: tópicos da matéria a apagar) vêm do cache.
-- O que acontece hoje na abertura do app (`backfillReviews` em `main.tsx`) passa a rodar depois do login.
+- O `backfillReviews` que rodava na abertura do app sai dali: roda só depois da migração e da restauração de backup.
+  Na abertura, uma leitura parcial do cache podia recriar revisões já feitas (decisão da revisão final).
 
 ### Configurações
 

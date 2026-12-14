@@ -28,6 +28,8 @@ interface TimerStore {
   setTopic: (topicId: string | null) => void
   setMode: (mode: TimerMode) => void
   setSettings: (patch: Partial<TimerSettings>) => void
+  /** Valor vindo da conta: só atualiza o estado local, sem regravar. */
+  applyRemoteSettings: (settings: TimerSettings) => void
   start: () => void
   pause: () => void
   skip: () => Promise<void>
@@ -66,14 +68,21 @@ export const useTimerStore = create<TimerStore>()(
         setSubject: (subjectId) => set({ subjectId, topicId: null }),
         setTopic: (topicId) => set({ topicId }),
         setMode: (mode) => set({ timer: setMode(get().timer, mode) }),
-        setSettings: (patch) => set({ settings: { ...get().settings, ...patch } }),
+        setSettings: (patch) => {
+          const settings = { ...get().settings, ...patch }
+          set({ settings })
+          // Sem usuário (deslogado) fica só no aparelho; com usuário sobe para a conta sem esperar.
+          currentStore()?.saveSettings({ timer: settings })
+        },
+        applyRemoteSettings: (settings) => set({ settings }),
         start: () => set({ timer: start(get().timer, Date.now()) }),
         pause: () => set({ timer: pause(get().timer, Date.now()) }),
         skip: () => apply(skip(get().timer, Date.now(), get().settings)),
         finish: () => apply(finish(get().timer, Date.now())),
         reset: () => set({ timer: reset(get().timer) }),
-        // Ao sair da conta, nada da pessoa anterior (ciclos, matéria) pode sobrar para a próxima.
-        clearForSignOut: () => set({ timer: initialTimerState(), subjectId: null, topicId: null }),
+        // Ao sair da conta, nada da pessoa anterior (ciclos, matéria, tempos) pode sobrar para a próxima.
+        clearForSignOut: () =>
+          set({ timer: initialTimerState(), subjectId: null, topicId: null, settings: DEFAULT_SETTINGS }),
         tick: async () => {
           const t = tick(get().timer, Date.now(), get().settings)
           if (t.state !== get().timer) await apply(t)

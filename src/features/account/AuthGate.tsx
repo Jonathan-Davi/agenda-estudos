@@ -6,6 +6,7 @@ import { backfillReviews } from '@/db/repos'
 import { setStore } from '@/db/store'
 import { createFirestoreStore } from '@/db/store/firestoreStore'
 import { auth, finishPendingCacheClear, getDb } from '@/lib/firebase'
+import { syncTimerSettings } from './syncTimerSettings'
 import { LoginPage } from './LoginPage'
 import { MigrationGate } from './MigrationGate'
 
@@ -29,6 +30,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false
     let unsubscribe: (() => void) | undefined
+    let stopSettings: (() => void) | undefined
     ;(async () => {
       // Antes de decidir qualquer coisa, termina a limpeza de cache que uma saída anterior não conseguiu fazer.
       const cleared = await finishPendingCacheClear()
@@ -38,9 +40,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
         return
       }
       unsubscribe = onAuthStateChanged(auth, (u) => {
+        stopSettings?.()
+        stopSettings = undefined
         // O store precisa estar pronto antes de os filhos renderizarem.
         if (u) {
           setStore(createFirestoreStore(getDb(), u.uid))
+          stopSettings = syncTimerSettings()
           if (backfilledUid.current !== u.uid) {
             backfilledUid.current = u.uid
             // Tópicos concluídos antes da revisão espaçada (ou vindos de backup antigo) ganham suas revisões.
@@ -56,6 +61,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
       unsubscribe?.()
+      stopSettings?.()
     }
   }, [])
 

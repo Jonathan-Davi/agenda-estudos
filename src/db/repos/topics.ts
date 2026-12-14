@@ -1,25 +1,42 @@
-import { db, newId } from '../schema'
-import type { Topic, TopicStatus } from '../types'
+import { newId } from '../schema'
+import { REMOVE, store, type WriteOp } from '../store'
+import type { Flashcard, Topic, TopicStatus } from '../types'
 import { clearPendingReviews, scheduleReviews } from './reviews'
+import { listIn, serialized } from './util'
 
 async function nextOrder(subjectId: string) {
-  const last = await db.topics
-    .where('[subjectId+order]')
-    .between([subjectId, -Infinity], [subjectId, Infinity])
-    .last()
-  return last ? last.order + 1 : 0
+  const topics = await store().list<Topic>('topics', [['subjectId', '==', subjectId]])
+  return topics.reduce((max, t) => Math.max(max, t.order), -1) + 1
 }
 
-export async function createTopic(subjectId: string, title: string) {
-  const id = newId()
-  await db.transaction('rw', db.topics, async () => {
-    await db.topics.add({ id, subjectId, title: title.trim(), status: 'todo', order: await nextOrder(subjectId) })
+export function createTopic(subjectId: string, title: string) {
+  return serialized(async () => {
+    const id = newId()
+    const order = await nextOrder(subjectId)
+    store().write([{ type: 'set', table: 'topics', value: { id, subjectId, title: title.trim(), status: 'todo', order } }])
+    return id
   })
-  return id
 }
 
 export function renameTopic(id: string, title: string) {
-  return db.topics.update(id, { title: title.trim() })
+  store().write([{ type: 'update', table: 'topics', id, changes: { title: title.trim() } }])
+}
+
+/** Monta as operações da mudança de status (vazio se nada muda). */
+async function statusOps(topic: Topic, status: TopicStatus): Promise<WriteOp[]> {
+  if (topic.status === status) return []
+  const now = new Date()
+  const ops: WriteOp[] = [
+    {
+      type: 'update',
+      table: 'topics',
+      id: topic.id,
+      changes: { status, completedAt: status === 'done' ? now.toISOString() : REMOVE },
+    },
+  ]
+  if (status === 'done') ops.push(...(await scheduleReviews(topic.id, now)))
+  else if (topic.status === 'done') ops.push(...(await clearPendingReviews(topic.id)))
+  return ops
 }
 
 /**
@@ -27,13 +44,11 @@ export function renameTopic(id: string, title: string) {
  * Ao concluir, agenda as revisões espaçadas; ao reabrir, cancela as que estavam pendentes.
  */
 export function setTopicStatus(id: string, status: TopicStatus) {
-  return db.transaction('rw', db.topics, db.reviews, async () => {
-    const topic = await db.topics.get(id)
-    if (!topic || topic.status === status) return
-    const now = new Date()
-    await db.topics.update(id, { status, completedAt: status === 'done' ? now.toISOString() : undefined })
-    if (status === 'done') await scheduleReviews(id, now)
-    else if (topic.status === 'done') await clearPendingReviews(id)
+  return serialized(async () => {
+    const topic = await store().get<Topic>('topics', id)
+    if (!topic) return
+    const ops = await statusOps(topic, status)
+    if (ops.length) store().write(ops)
   })
 }
 
@@ -44,21 +59,25 @@ const NEXT_STATUS: Record<TopicStatus, TopicStatus> = { todo: 'doing', doing: 'd
  * e não do que está na tela: dois toques rápidos avançam duas vezes.
  */
 export function cycleTopicStatus(id: string) {
-  return db.transaction('rw', db.topics, db.reviews, async () => {
-    const topic = await db.topics.get(id)
-    if (topic) await setTopicStatus(id, NEXT_STATUS[topic.status])
+  return serialized(async () => {
+    const topic = await store().get<Topic>('topics', id)
+    if (!topic) return
+    const ops = await statusOps(topic, NEXT_STATUS[topic.status])
+    if (ops.length) store().write(ops)
   })
 }
 
 /** Apaga o tópico e as revisões dele. Os cartões continuam na matéria, sem tópico. */
-export function deleteTopic(id: string) {
-  return db.transaction('rw', db.topics, db.reviews, db.flashcards, async () => {
-    await db.reviews.where('topicId').equals(id).delete()
-    await db.flashcards.where('topicId').equals(id).modify((c) => {
-      delete c.topicId
-    })
-    await db.topics.delete(id)
-  })
+export async function deleteTopic(id: string) {
+  const [reviews, cards] = await Promise.all([
+    listIn<{ id: string }>('reviews', 'topicId', [id]),
+    store().list<Flashcard>('flashcards', [['topicId', '==', id]]),
+  ])
+  store().write([
+    ...reviews.map((r): WriteOp => ({ type: 'delete', table: 'reviews', id: r.id })),
+    ...cards.map((c): WriteOp => ({ type: 'update', table: 'flashcards', id: c.id, changes: { topicId: REMOVE } })),
+    { type: 'delete', table: 'topics', id },
+  ])
 }
 
 /** Separa o texto colado do edital em tópicos: uma linha por tópico, ignorando linhas vazias. */
@@ -70,18 +89,17 @@ export function parseSyllabus(text: string) {
 }
 
 /** Adiciona os tópicos do edital ao fim da lista da matéria. Retorna quantos foram criados. */
-export async function importSyllabus(subjectId: string, text: string) {
+export function importSyllabus(subjectId: string, text: string) {
   const titles = parseSyllabus(text)
-  await db.transaction('rw', db.topics, async () => {
+  return serialized(async () => {
     const start = await nextOrder(subjectId)
-    const topics: Topic[] = titles.map((title, i) => ({
-      id: newId(),
-      subjectId,
-      title,
-      status: 'todo',
-      order: start + i,
-    }))
-    await db.topics.bulkAdd(topics)
+    store().write(
+      titles.map((title, i): WriteOp => ({
+        type: 'set',
+        table: 'topics',
+        value: { id: newId(), subjectId, title, status: 'todo', order: start + i },
+      })),
+    )
+    return titles.length
   })
-  return titles.length
 }

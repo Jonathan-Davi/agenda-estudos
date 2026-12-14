@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './schema'
 import { clearAllData, seedExampleData } from './seed'
+import { store, type TableName } from './store'
+import { BACKUP_TABLES } from './tables'
+import type { Flashcard, Topic } from './types'
 import {
   blockMinutes,
   createBlock,
@@ -16,12 +19,16 @@ import {
   importSyllabus,
   logQuestions,
   parseSyllabus,
-  saveSession,
   setTopicStatus,
 } from './repos'
 
-const countAll = async () =>
+const countDexie = async () =>
   Object.fromEntries(await Promise.all(db.tables.map(async (t) => [t.name, await t.count()] as const)))
+const rows = (table: TableName) => store().list<Record<string, unknown> & { id: string }>(table)
+const countAll = async () =>
+  Object.fromEntries(await Promise.all(BACKUP_TABLES.map(async (t) => [t, (await rows(t)).length] as const)))
+const put = (table: TableName, value: { id: string } & Record<string, unknown>) =>
+  store().write([{ type: 'set', table, value }])
 
 async function makeSubject() {
   const trackId = await createTrack({ name: 'Concurso', type: 'concurso', color: '#F2A65A' })
@@ -29,14 +36,15 @@ async function makeSubject() {
   return { trackId, subjectId }
 }
 
-beforeEach(clearAllData)
+// planning.ts e seed.ts ainda usam o Dexie (tarefas seguintes); só esses testes precisam limpá-lo.
+const resetDexie = () => beforeEach(clearAllData)
 
 describe('tópicos', () => {
   it('cria tópicos em sequência de ordem', async () => {
     const { subjectId } = await makeSubject()
     await createTopic(subjectId, '  Crase ')
     await createTopic(subjectId, 'Regência')
-    const topics = await db.topics.where('subjectId').equals(subjectId).sortBy('order')
+    const topics = (await store().list<Topic>('topics', [['subjectId', '==', subjectId]])).sort((a, b) => a.order - b.order)
     expect(topics.map((t) => [t.title, t.order])).toEqual([
       ['Crase', 0],
       ['Regência', 1],
@@ -47,26 +55,44 @@ describe('tópicos', () => {
     const { subjectId } = await makeSubject()
     const id = await createTopic(subjectId, 'Crase')
     await setTopicStatus(id, 'done')
-    expect((await db.topics.get(id))?.completedAt).toBeTypeOf('string')
+    expect((await store().get<Topic>('topics', id))?.completedAt).toBeTypeOf('string')
     await setTopicStatus(id, 'doing')
-    expect((await db.topics.get(id))?.completedAt).toBeUndefined()
+    expect((await store().get<Topic>('topics', id))?.completedAt).toBeUndefined()
   })
 
   it('dois avanços seguidos sem esperar a tela levam a concluído', async () => {
     const { subjectId } = await makeSubject()
     const id = await createTopic(subjectId, 'Crase')
     await Promise.all([cycleTopicStatus(id), cycleTopicStatus(id)])
-    expect((await db.topics.get(id))?.status).toBe('done')
+    expect((await store().get<Topic>('topics', id))?.status).toBe('done')
     await cycleTopicStatus(id)
-    expect((await db.topics.get(id))?.status).toBe('todo')
+    expect((await store().get<Topic>('topics', id))?.status).toBe('todo')
   })
 
   it('apaga as revisões junto com o tópico', async () => {
     const { subjectId } = await makeSubject()
     const topicId = await createTopic(subjectId, 'Crase')
-    await db.reviews.add({ id: 'r1', topicId, dueDate: '2026-12-20' })
+    await put('reviews', { id: 'r1', topicId, dueDate: '2026-12-20' })
     await deleteTopic(topicId)
-    expect(await db.reviews.count()).toBe(0)
+    expect(await rows('reviews')).toHaveLength(0)
+  })
+})
+
+describe('apagar tópico com cartões', () => {
+  it('deleteTopic tira o topicId dos cartões sem apagá-los', async () => {
+    const { subjectId } = await makeSubject()
+    const topicId = await createTopic(subjectId, 'Crase')
+    const other = await createTopic(subjectId, 'Vírgula')
+    put('flashcards', { id: 'c1', subjectId, topicId, front: 'a', back: 'b' })
+    put('flashcards', { id: 'c2', subjectId, topicId: other, front: 'c', back: 'd' })
+
+    await deleteTopic(topicId)
+
+    const card = await store().get<Flashcard>('flashcards', 'c1')
+    expect(card).toBeDefined()
+    expect(card?.topicId).toBeUndefined()
+    expect('topicId' in card!).toBe(false)
+    expect((await store().get<Flashcard>('flashcards', 'c2'))?.topicId).toBe(other)
   })
 })
 
@@ -84,7 +110,7 @@ describe('importação do edital', () => {
     await createTopic(subjectId, 'Já existia')
     const created = await importSyllabus(subjectId, 'Crase\nRegência')
     expect(created).toBe(2)
-    const topics = await db.topics.where('subjectId').equals(subjectId).sortBy('order')
+    const topics = (await store().list<Topic>('topics', [['subjectId', '==', subjectId]])).sort((a, b) => a.order - b.order)
     expect(topics.map((t) => t.title)).toEqual(['Já existia', 'Crase', 'Regência'])
     expect(topics.map((t) => t.order)).toEqual([0, 1, 2])
   })
@@ -96,11 +122,11 @@ describe('exclusão em cascata', () => {
     const other = await createSubject({ trackId, name: 'Raciocínio', color: '#7BC8A4', weeklyGoalMinutes: 60 })
     for (const s of [subjectId, other]) {
       const topicId = await createTopic(s, 'Tópico')
-      await db.reviews.add({ id: `rev-${s}`, topicId, dueDate: '2026-12-20' })
-      await db.deadlines.add({ id: `dl-${s}`, subjectId: s, kind: 'prova', title: 'Prova', date: '2026-12-20', done: false })
-      await db.blocks.add({ id: `bl-${s}`, subjectId: s, date: '2026-12-20', start: '08:00', end: '09:00' })
-      await saveSession({ subjectId: s, startedAt: new Date().toISOString(), durationMinutes: 25, type: 'pomodoro' })
-      await logQuestions({ subjectId: s, date: '2026-12-11', total: 10, correct: 7 })
+      put('reviews', { id: `rev-${s}`, topicId, dueDate: '2026-12-20' })
+      put('deadlines', { id: `dl-${s}`, subjectId: s, kind: 'prova', title: 'Prova', date: '2026-12-20', done: false })
+      put('blocks', { id: `bl-${s}`, subjectId: s, date: '2026-12-20', start: '08:00', end: '09:00' })
+      put('sessions', { id: `se-${s}`, subjectId: s, startedAt: new Date().toISOString(), durationMinutes: 25, type: 'pomodoro' })
+      put('questionLogs', { id: `ql-${s}`, subjectId: s, date: '2026-12-11', total: 10, correct: 7 })
     }
 
     await deleteSubject(subjectId)
@@ -116,7 +142,27 @@ describe('exclusão em cascata', () => {
       reviews: 1,
       flashcards: 0,
     })
-    expect((await db.subjects.toArray())[0].id).toBe(other)
+    expect((await rows('subjects'))[0].id).toBe(other)
+  })
+
+  it('apagar a matéria apaga 600 sessões dela e mantém as da outra', async () => {
+    const { trackId, subjectId } = await makeSubject()
+    const other = await createSubject({ trackId, name: 'Raciocínio', color: '#7BC8A4', weeklyGoalMinutes: 60 })
+    const session = (s: string, i: number) => ({
+      type: 'set' as const,
+      table: 'sessions' as const,
+      value: { id: `${s}-${i}`, subjectId: s, startedAt: new Date().toISOString(), durationMinutes: 25, type: 'livre' },
+    })
+    store().write([
+      ...Array.from({ length: 600 }, (_, i) => session(subjectId, i)),
+      ...Array.from({ length: 3 }, (_, i) => session(other, i)),
+    ])
+
+    await deleteSubject(subjectId)
+
+    const left = await rows('sessions')
+    expect(left).toHaveLength(3)
+    expect(left.every((r) => r.subjectId === other)).toBe(true)
   })
 
   it('apagar a trilha remove as matérias dela', async () => {
@@ -128,6 +174,7 @@ describe('exclusão em cascata', () => {
 })
 
 describe('agenda', () => {
+  resetDexie()
   it('cria cópias do bloco nas semanas seguintes, no mesmo dia da semana', async () => {
     const { subjectId } = await makeSubject()
     // 28/12/2026 é segunda; as cópias atravessam a virada do ano.
@@ -157,6 +204,7 @@ describe('agenda', () => {
 })
 
 describe('registro de questões', () => {
+  resetDexie()
   it('recusa acertos maiores que o total', async () => {
     const { subjectId } = await makeSubject()
     await expect(logQuestions({ subjectId, date: '2026-12-11', total: 10, correct: 11 })).rejects.toThrow()
@@ -164,9 +212,10 @@ describe('registro de questões', () => {
 })
 
 describe('dados de exemplo', () => {
+  resetDexie()
   it('carrega com o banco vazio e se recusa a carregar de novo', async () => {
     await seedExampleData()
-    const counts = await countAll()
+    const counts = await countDexie() // seed.ts ainda grava no Dexie
     expect(counts.tracks).toBe(2)
     expect(counts.subjects).toBe(6)
     expect(counts.topics).toBeGreaterThan(0)

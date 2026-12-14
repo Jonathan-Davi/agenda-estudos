@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { db } from './schema'
-import { clearAllData } from './seed'
+import { describe, expect, it } from 'vitest'
+import { store } from './store'
+import type { Flashcard } from './types'
 import {
   createFlashcard,
   createSubject,
@@ -12,8 +12,6 @@ import {
   parseCardLines,
   rateFlashcard,
 } from './repos'
-
-beforeEach(clearAllData)
 
 const fresh = { intervalDays: 0, ease: 2.5, reps: 0, lapses: 0 }
 
@@ -68,19 +66,19 @@ describe('cartões no banco', () => {
     const { subjectId } = await setup()
     const now = new Date(2026, 11, 11, 10)
     const id = await createFlashcard({ subjectId, front: ' Frente ', back: 'Verso' }, now)
-    expect(await db.flashcards.get(id)).toMatchObject({ front: 'Frente', dueDate: '2026-12-11', intervalDays: 0 })
+    expect(await store().get<Flashcard>('flashcards', id)).toMatchObject({ front: 'Frente', dueDate: '2026-12-11', intervalDays: 0 })
     await rateFlashcard(id, 'easy', now)
-    expect(await db.flashcards.get(id)).toMatchObject({ dueDate: '2026-12-14', intervalDays: 3, reps: 1 })
+    expect(await store().get<Flashcard>('flashcards', id)).toMatchObject({ dueDate: '2026-12-14', intervalDays: 3, reps: 1 })
   })
 
   it('apagar o tópico mantém o cartão; apagar a matéria apaga', async () => {
     const { subjectId, topicId } = await setup()
     const id = await createFlashcard({ subjectId, topicId, front: 'a', back: 'b' })
     await deleteTopic(topicId)
-    const card = await db.flashcards.get(id)
+    const card = await store().get<Flashcard>('flashcards', id)
     expect(card).toBeDefined()
     expect(card?.topicId).toBeUndefined()
     await deleteSubject(subjectId)
-    expect(await db.flashcards.count()).toBe(0)
+    expect(await store().list('flashcards')).toHaveLength(0)
   })
 })

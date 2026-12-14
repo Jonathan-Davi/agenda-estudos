@@ -1,5 +1,7 @@
 import { addDays, differenceInCalendarDays } from 'date-fns'
-import { db, newId } from '../schema'
+import { newId } from '../schema'
+import { store, type WriteOp } from '../store'
+import { listIn, serialized } from './util'
 import type { Review, Topic } from '../types'
 import { parseISODate, toISODate } from '@/lib/dates'
 
@@ -7,32 +9,34 @@ import { parseISODate, toISODate } from '@/lib/dates'
 export const REVIEW_INTERVALS = [1, 7, 30] as const
 
 /**
- * Agenda as revisões de um tópico recém-concluído, trocando as pendentes que já existiam.
- * As revisões já feitas ficam no histórico. Precisa rodar numa transação com `topics` e `reviews`.
+ * Monta as operações que agendam as revisões de um tópico recém-concluído, trocando as pendentes
+ * que já existiam. As revisões já feitas ficam no histórico. Quem chama grava tudo num só `write`.
  */
-export async function scheduleReviews(topicId: string, completedAt: Date) {
-  await clearPendingReviews(topicId)
-  await db.reviews.bulkAdd(
-    REVIEW_INTERVALS.map((days) => ({ id: newId(), topicId, dueDate: toISODate(addDays(completedAt, days)) })),
-  )
+export async function scheduleReviews(topicId: string, completedAt: Date): Promise<WriteOp[]> {
+  const ops = await clearPendingReviews(topicId)
+  for (const days of REVIEW_INTERVALS) {
+    ops.push({
+      type: 'set',
+      table: 'reviews',
+      value: { id: newId(), topicId, dueDate: toISODate(addDays(completedAt, days)) },
+    })
+  }
+  return ops
 }
 
-/** Remove as revisões ainda não feitas (ex.: o tópico deixou de estar concluído). */
-export function clearPendingReviews(topicId: string) {
-  return db.reviews
-    .where('topicId')
-    .equals(topicId)
-    .filter((r) => !r.doneAt)
-    .delete()
+/** Monta as operações que removem as revisões ainda não feitas (ex.: o tópico deixou de estar concluído). */
+export async function clearPendingReviews(topicId: string): Promise<WriteOp[]> {
+  const reviews = await store().list<Review>('reviews', [['topicId', '==', topicId]])
+  return reviews.filter((r) => !r.doneAt).map((r) => ({ type: 'delete', table: 'reviews', id: r.id }))
 }
 
 export function completeReview(id: string) {
-  return db.reviews.update(id, { doneAt: new Date().toISOString() })
+  store().write([{ type: 'update', table: 'reviews', id, changes: { doneAt: new Date().toISOString() } }])
 }
 
 /** Joga a revisão para amanhã (ou `days` dias a partir de hoje). */
 export function postponeReview(id: string, days = 1) {
-  return db.reviews.update(id, { dueDate: toISODate(addDays(new Date(), days)) })
+  store().write([{ type: 'update', table: 'reviews', id, changes: { dueDate: toISODate(addDays(new Date(), days)) } }])
 }
 
 /**
@@ -67,16 +71,20 @@ export function backfillDueDates(completedAt: Date, today: Date): string[] {
  * sempre que o app abre. Devolve quantos tópicos ganharam revisões.
  */
 export function backfillReviews(today = new Date()) {
-  return db.transaction('rw', db.topics, db.reviews, async () => {
-    const done = await db.topics.where('status').equals('done').toArray()
+  return serialized(async () => {
+    const done = await store().list<Topic>('topics', [['status', '==', 'done']])
+    const existing = new Set((await listIn<Review>('reviews', 'topicId', done.map((t) => t.id))).map((r) => r.topicId))
+    const ops: WriteOp[] = []
     let count = 0
     for (const topic of done) {
-      if ((await db.reviews.where('topicId').equals(topic.id).count()) > 0) continue
+      if (existing.has(topic.id)) continue
       const completedAt = topic.completedAt ? new Date(topic.completedAt) : today
-      const dates = backfillDueDates(completedAt, today)
-      await db.reviews.bulkAdd(dates.map((dueDate) => ({ id: newId(), topicId: topic.id, dueDate })))
+      for (const dueDate of backfillDueDates(completedAt, today)) {
+        ops.push({ type: 'set', table: 'reviews', value: { id: newId(), topicId: topic.id, dueDate } })
+      }
       count++
     }
+    if (ops.length) store().write(ops)
     return count
   })
 }

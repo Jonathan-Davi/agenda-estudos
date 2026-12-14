@@ -1,5 +1,7 @@
 import { addDays } from 'date-fns'
-import { db, newId } from '../schema'
+import { newId } from '../schema'
+import { REMOVE, store, type WriteOp } from '../store'
+import { serialized } from './util'
 import type { Flashcard } from '../types'
 import { toISODate } from '@/lib/dates'
 
@@ -42,11 +44,9 @@ export interface FlashcardInput {
   back: string
 }
 
-/** Cartão novo já entra para estudo hoje. */
-export async function createFlashcard(input: FlashcardInput, now = new Date()) {
-  const id = newId()
-  await db.flashcards.add({
-    id,
+function newCard(input: FlashcardInput, now: Date) {
+  return {
+    id: newId(),
     subjectId: input.subjectId,
     topicId: input.topicId || undefined,
     front: input.front.trim(),
@@ -57,29 +57,46 @@ export async function createFlashcard(input: FlashcardInput, now = new Date()) {
     ease: START_EASE,
     reps: 0,
     lapses: 0,
-  })
-  return id
+  }
+}
+
+/** Cartão novo já entra para estudo hoje. */
+export async function createFlashcard(input: FlashcardInput, now = new Date()) {
+  const card = newCard(input, now)
+  store().write([{ type: 'set', table: 'flashcards', value: card }])
+  return card.id
 }
 
 export function updateFlashcard(id: string, input: Omit<FlashcardInput, 'subjectId'>) {
-  return db.flashcards.update(id, { topicId: input.topicId || undefined, front: input.front.trim(), back: input.back.trim() })
+  store().write([
+    {
+      type: 'update',
+      table: 'flashcards',
+      id,
+      // Sem tópico: apaga o campo (valor undefined seria ignorado pelo Firestore e deixaria o antigo).
+      changes: { topicId: input.topicId || REMOVE, front: input.front.trim(), back: input.back.trim() },
+    },
+  ])
 }
 
 export function deleteFlashcard(id: string) {
-  return db.flashcards.delete(id)
+  store().write([{ type: 'delete', table: 'flashcards', id }])
 }
 
 /** Registra a resposta e agenda a próxima vez. Lê o cartão salvo: dois toques não contam duas vezes a mesma base. */
 export function rateFlashcard(id: string, rating: CardRating, now = new Date()) {
-  return db.transaction('rw', db.flashcards, async () => {
-    const card = await db.flashcards.get(id)
+  return serialized(async () => {
+    const card = await store().get<Flashcard>('flashcards', id)
     if (!card) return
     const next = nextSchedule(card, rating)
-    await db.flashcards.update(id, {
-      ...next,
-      dueDate: toISODate(addDays(now, next.intervalDays)),
-      lastReviewedAt: now.toISOString(),
-    })
+    store().write([
+      {
+        type: 'update',
+        table: 'flashcards',
+        id,
+        changes: { ...next, dueDate: toISODate(addDays(now, next.intervalDays)), lastReviewedAt: now.toISOString() },
+      },
+    ])
   })
 }
 
@@ -102,8 +119,9 @@ export function parseCardLines(text: string) {
   return { cards, skipped }
 }
 
-export function createFlashcards(subjectId: string, cards: { front: string; back: string }[], topicId?: string) {
-  return db.transaction('rw', db.flashcards, async () => {
-    for (const c of cards) await createFlashcard({ subjectId, topicId, ...c })
-  })
+export async function createFlashcards(subjectId: string, cards: { front: string; back: string }[], topicId?: string) {
+  const now = new Date()
+  store().write(
+    cards.map((c): WriteOp => ({ type: 'set', table: 'flashcards', value: newCard({ subjectId, topicId, ...c }, now) })),
+  )
 }

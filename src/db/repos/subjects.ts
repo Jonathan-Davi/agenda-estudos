@@ -1,40 +1,41 @@
-import { db, newId } from '../schema'
+import { newId } from '../schema'
+import { store, type WriteOp } from '../store'
 import type { Subject } from '../types'
+import { listIn } from './util'
 
 export type SubjectInput = Omit<Subject, 'id' | 'archived'> & { archived?: boolean }
 
 export async function createSubject(input: SubjectInput) {
   const id = newId()
-  await db.subjects.add({ archived: false, ...input, id })
+  store().write([{ type: 'set', table: 'subjects', value: { archived: false, ...input, id } }])
   return id
 }
 
 export function updateSubject(id: string, changes: Partial<Omit<Subject, 'id'>>) {
-  return db.subjects.update(id, changes)
+  store().write([{ type: 'update', table: 'subjects', id, changes }])
 }
 
 /** Esconde a matéria das listas sem perder o histórico de sessões e questões. */
 export function archiveSubject(id: string, archived = true) {
-  return db.subjects.update(id, { archived })
+  store().write([{ type: 'update', table: 'subjects', id, changes: { archived } }])
 }
 
 /** Apaga a matéria e todo o histórico dela (tópicos, prazos, blocos, sessões, questões, revisões, cartões). */
-export function deleteSubject(id: string) {
-  return db.transaction('rw', db.tables, () => deleteSubjectsCascade([id]))
+export async function deleteSubject(id: string) {
+  store().write(await deleteSubjectsCascade([id]))
 }
 
-/** Precisa rodar dentro de uma transação que inclua todas as tabelas. */
-export async function deleteSubjectsCascade(subjectIds: string[]) {
-  if (subjectIds.length === 0) return
-  const topicIds = await db.topics.where('subjectId').anyOf(subjectIds).primaryKeys()
-  await db.reviews.where('topicId').anyOf(topicIds).delete()
-  await Promise.all([
-    db.topics.where('subjectId').anyOf(subjectIds).delete(),
-    db.deadlines.where('subjectId').anyOf(subjectIds).delete(),
-    db.blocks.where('subjectId').anyOf(subjectIds).delete(),
-    db.sessions.where('subjectId').anyOf(subjectIds).delete(),
-    db.questionLogs.where('subjectId').anyOf(subjectIds).delete(),
-    db.flashcards.where('subjectId').anyOf(subjectIds).delete(),
-  ])
-  await db.subjects.bulkDelete(subjectIds)
+const BY_SUBJECT = ['topics', 'deadlines', 'blocks', 'sessions', 'questionLogs', 'flashcards'] as const
+
+/** Monta as operações de apagar as matérias e tudo delas (lendo do cache); quem chama grava num só `write`. */
+export async function deleteSubjectsCascade(subjectIds: string[]): Promise<WriteOp[]> {
+  if (subjectIds.length === 0) return []
+  const rows = await Promise.all(BY_SUBJECT.map((table) => listIn<{ id: string }>(table, 'subjectId', subjectIds)))
+  const topicIds = rows[BY_SUBJECT.indexOf('topics')].map((t) => t.id)
+  const reviews = await listIn<{ id: string }>('reviews', 'topicId', topicIds)
+  const ops: WriteOp[] = []
+  BY_SUBJECT.forEach((table, i) => rows[i].forEach((r) => ops.push({ type: 'delete', table, id: r.id })))
+  reviews.forEach((r) => ops.push({ type: 'delete', table: 'reviews', id: r.id }))
+  subjectIds.forEach((id) => ops.push({ type: 'delete', table: 'subjects', id }))
+  return ops
 }

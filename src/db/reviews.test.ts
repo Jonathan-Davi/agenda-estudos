@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { db } from './schema'
-import { clearAllData } from './seed'
+import { describe, expect, it } from 'vitest'
+import { store } from './store'
+import type { Review, Topic } from './types'
 import {
   backfillDueDates,
   backfillReviews,
@@ -15,15 +15,15 @@ import {
 } from './repos'
 import { isoDaysFromToday } from '@/lib/dates'
 
-beforeEach(clearAllData)
-
 async function makeTopic() {
   const trackId = await createTrack({ name: 'TRT', type: 'concurso', color: '#fff' })
   const subjectId = await createSubject({ trackId, name: 'Português', color: '#fff', weeklyGoalMinutes: 0 })
   return createTopic(subjectId, 'Crase')
 }
 
-const reviewsOf = async (topicId: string) => (await db.reviews.where('topicId').equals(topicId).sortBy('dueDate'))
+const reviewsOf = async (topicId: string) =>
+  (await store().list<Review>('reviews', [['topicId', '==', topicId]])).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+const reviewCount = async () => (await store().list('reviews')).length
 
 describe('revisões', () => {
   it('concluir o tópico agenda revisões em 1, 7 e 30 dias', async () => {
@@ -61,9 +61,9 @@ describe('revisões', () => {
     const id = await makeTopic()
     await cycleTopicStatus(id) // estudando
     await cycleTopicStatus(id) // concluído
-    expect(await db.reviews.count()).toBe(3)
+    expect(await reviewCount()).toBe(3)
     await cycleTopicStatus(id) // a estudar
-    expect(await db.reviews.count()).toBe(0)
+    expect(await reviewCount()).toBe(0)
   })
 
   it('adiar joga a revisão para amanhã', async () => {
@@ -71,7 +71,7 @@ describe('revisões', () => {
     await setTopicStatus(id, 'done')
     const [, second] = await reviewsOf(id)
     await postponeReview(second.id)
-    expect((await db.reviews.get(second.id))?.dueDate).toBe(isoDaysFromToday(1))
+    expect((await store().get<Review>('reviews', second.id))?.dueDate).toBe(isoDaysFromToday(1))
   })
 
   it('sabe qual revisão é (1ª, 2ª, 3ª), mesmo adiada', () => {
@@ -97,8 +97,8 @@ describe('revisões de tópicos concluídos antes da v2', () => {
 
   it('cria revisões só para concluídos sem nenhuma, e rodar de novo não duplica', async () => {
     const old = await makeTopic()
-    await db.topics.update(old, { status: 'done', completedAt: new Date(2026, 10, 1).toISOString() })
-    const withReviews = await createTopic((await db.topics.get(old))!.subjectId, 'Vírgula')
+    store().write([{ type: 'update', table: 'topics', id: old, changes: { status: 'done', completedAt: new Date(2026, 10, 1).toISOString() } }])
+    const withReviews = await createTopic((await store().get<Topic>('topics', old))!.subjectId, 'Vírgula')
     await setTopicStatus(withReviews, 'done')
     const before = await reviewsOf(withReviews)
 
@@ -106,6 +106,6 @@ describe('revisões de tópicos concluídos antes da v2', () => {
     expect((await reviewsOf(old)).map((r) => r.dueDate)).toEqual(['2026-12-11'])
     expect(await reviewsOf(withReviews)).toEqual(before)
     expect(await backfillReviews(today)).toBe(0)
-    expect(await db.reviews.count()).toBe(4)
+    expect(await reviewCount()).toBe(4)
   })
 })

@@ -1,7 +1,8 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
+import { connectAuthEmulator, getAuth } from 'firebase/auth'
 import {
   clearIndexedDbPersistence,
+  connectFirestoreEmulator,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
@@ -16,16 +17,24 @@ export const firebaseApp = initializeApp({
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 })
 
+// Só para testar localmente com os emuladores (npm run emulators); em produção a variável não existe.
+const useEmulator = import.meta.env.VITE_FIREBASE_EMULATOR === 'true'
+
 export const auth = getAuth(firebaseApp)
+if (useEmulator) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
 
 let db: Firestore | null = null
 
 /** Inicializa o Firestore sob demanda (nunca na importação), uma única vez. */
 export function getDb(): Firestore {
-  db ??= initializeFirestore(firebaseApp, {
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-    ignoreUndefinedProperties: true,
-  })
+  if (!db) {
+    db = initializeFirestore(firebaseApp, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      ignoreUndefinedProperties: true,
+    })
+    // A instância é recriada após resetDb, então conecta a cada criação.
+    if (useEmulator) connectFirestoreEmulator(db, '127.0.0.1', 8080)
+  }
   return db
 }
 

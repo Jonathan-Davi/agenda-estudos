@@ -1,4 +1,4 @@
-import { newId } from '../schema'
+import { newId } from '../ids'
 import { store, type WriteOp } from '../store'
 import type { Subject } from '../types'
 import { listIn } from './util'

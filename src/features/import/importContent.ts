@@ -1,4 +1,4 @@
-import { newId } from '@/db/schema'
+import { newId } from '@/db/ids'
 import { store, type WriteOp } from '@/db/store'
 import type { Flashcard, Subject, Topic, Track } from '@/db/types'
 import { SUBJECT_COLORS, TRACK_COLORS } from '@/lib/colors'

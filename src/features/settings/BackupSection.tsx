@@ -5,7 +5,7 @@ import { Download, Upload } from 'lucide-react'
 import { buttonClass } from '@/components/ui/Button'
 import {
   backupCounts,
-  backupFileName,
+  downloadBackup,
   exportBackup,
   getLastBackupAt,
   parseBackup,
@@ -25,14 +25,7 @@ export function BackupSection({ busy, isEmpty, run }: BackupSectionProps) {
 
   async function handleExport() {
     const backup = await exportBackup()
-    const blob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = backupFileName()
-    a.click()
-    // Dá tempo do navegador iniciar o download antes de liberar o arquivo.
-    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    downloadBackup(backup)
     setLastBackupAt(backup.exportedAt)
     setLast(backup.exportedAt)
   }

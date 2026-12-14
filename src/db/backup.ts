@@ -92,6 +92,18 @@ export const backupFileName = (date = new Date()) => {
   return `agenda-estudos-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`
 }
 
+/** Baixa o backup como arquivo JSON. */
+export function downloadBackup(backup: Backup) {
+  const blob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = backupFileName()
+  a.click()
+  // Dá tempo do navegador iniciar o download antes de liberar o arquivo.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
 const LAST_BACKUP_KEY = 'agenda-estudos:ultimo-backup'
 export const getLastBackupAt = () => localStorage.getItem(LAST_BACKUP_KEY)
 export const setLastBackupAt = (iso: string) => localStorage.setItem(LAST_BACKUP_KEY, iso)

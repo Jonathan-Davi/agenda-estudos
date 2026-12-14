@@ -1,4 +1,4 @@
-import { newId } from '../schema'
+import { newId } from '../ids'
 import { REMOVE, store, type WriteOp } from '../store'
 import type { Flashcard, Topic, TopicStatus } from '../types'
 import { clearPendingReviews, scheduleReviews } from './reviews'

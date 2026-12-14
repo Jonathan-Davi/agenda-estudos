@@ -1,5 +1,5 @@
 import { addDays, differenceInCalendarDays } from 'date-fns'
-import { newId } from '../schema'
+import { newId } from '../ids'
 import { store, type WriteOp } from '../store'
 import { listIn, serialized } from './util'
 import type { Review, Topic } from '../types'

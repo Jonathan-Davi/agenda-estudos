@@ -1,4 +1,4 @@
-import { newId } from '../schema'
+import { newId } from '../ids'
 import { store } from '../store'
 import type { Track } from '../types'
 import { deleteSubjectsCascade } from './subjects'

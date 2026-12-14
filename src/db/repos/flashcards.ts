@@ -1,5 +1,5 @@
 import { addDays } from 'date-fns'
-import { newId } from '../schema'
+import { newId } from '../ids'
 import { REMOVE, store, type WriteOp } from '../store'
 import { serialized } from './util'
 import type { Flashcard } from '../types'

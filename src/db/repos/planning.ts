@@ -1,6 +1,6 @@
 import { addWeeks } from 'date-fns'
 import { parseISODate, toISODate } from '@/lib/dates'
-import { newId } from '../schema'
+import { newId } from '../ids'
 import { store } from '../store'
 import type { Deadline, ScheduleBlock } from '../types'
 

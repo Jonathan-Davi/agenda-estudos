@@ -15,6 +15,8 @@ export type WriteOp =
 
 export interface UserSettings {
   timer?: TimerSettings
+  /** Quando os dados antigos do aparelho foram enviados para a conta. */
+  migratedFromDeviceAt?: string
 }
 
 export interface DataStore {

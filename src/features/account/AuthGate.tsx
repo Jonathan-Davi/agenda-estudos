@@ -7,6 +7,7 @@ import { setStore } from '@/db/store'
 import { createFirestoreStore } from '@/db/store/firestoreStore'
 import { auth, finishPendingCacheClear, getDb } from '@/lib/firebase'
 import { LoginPage } from './LoginPage'
+import { MigrationGate } from './MigrationGate'
 
 const UserContext = createContext<User | null>(null)
 
@@ -83,8 +84,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
   if (!user) return <LoginPage />
 
-  // A migração dos dados antigos (Task 7) envolve os filhos aqui.
+  // key: outra conta recomeça a verificação dos dados antigos do zero.
   return (
-<UserContext.Provider value={user}>{children}</UserContext.Provider>
+    <UserContext.Provider value={user}>
+      <MigrationGate key={user.uid} uid={user.uid}>
+        {children}
+      </MigrationGate>
+    </UserContext.Provider>
   )
 }

@@ -1,4 +1,4 @@
-import { newId } from '../schema'
+import { newId } from '../ids'
 import { store } from '../store'
 import type { QuestionLog, StudySession } from '../types'
 

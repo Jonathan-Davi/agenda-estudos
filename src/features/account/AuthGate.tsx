@@ -4,7 +4,7 @@ import { AppIcon } from '@/components/ui/AppIcon'
 import { backfillReviews } from '@/db/repos'
 import { setStore } from '@/db/store'
 import { createFirestoreStore } from '@/db/store/firestoreStore'
-import { auth, getDb } from '@/lib/firebase'
+import { auth, finishPendingCacheClear, getDb } from '@/lib/firebase'
 import { LoginPage } from './LoginPage'
 
 const UserContext = createContext<User | null>(null)
@@ -24,9 +24,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   useEffect(
     () =>
-      onAuthStateChanged(auth, (u) => {
+      onAuthStateChanged(auth, async (u) => {
         // O store precisa estar pronto antes de os filhos renderizarem.
         if (u) {
+          // Termina a limpeza de cache que uma saída anterior não conseguiu fazer.
+          await finishPendingCacheClear()
           setStore(createFirestoreStore(getDb(), u.uid))
           if (backfilledUid.current !== u.uid) {
             backfilledUid.current = u.uid

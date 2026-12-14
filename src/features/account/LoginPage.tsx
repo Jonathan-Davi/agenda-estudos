@@ -49,7 +49,7 @@ export function LoginPage() {
       }
       // Ao entrar/criar, o AuthGate troca a tela sozinho.
     } catch (err) {
-      setError(authErrorMessage((err as { code?: string }).code ?? ''))
+      setError(authErrorMessage((err as { code?: string }).code ?? '', mode))
     } finally {
       setBusy(false)
     }

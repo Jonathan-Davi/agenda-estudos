@@ -33,6 +33,7 @@ interface TimerStore {
   skip: () => Promise<void>
   finish: () => Promise<void>
   reset: () => void
+  clearForSignOut: () => void
   tick: () => Promise<void>
 }
 
@@ -71,6 +72,8 @@ export const useTimerStore = create<TimerStore>()(
         skip: () => apply(skip(get().timer, Date.now(), get().settings)),
         finish: () => apply(finish(get().timer, Date.now())),
         reset: () => set({ timer: reset(get().timer) }),
+        // Ao sair da conta, nada da pessoa anterior (ciclos, matéria) pode sobrar para a próxima.
+        clearForSignOut: () => set({ timer: initialTimerState(), subjectId: null, topicId: null }),
         tick: async () => {
           const t = tick(get().timer, Date.now(), get().settings)
           if (t.state !== get().timer) await apply(t)

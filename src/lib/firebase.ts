@@ -29,6 +29,37 @@ export function getDb(): Firestore {
   return db
 }
 
+const CLEAR_FLAG = 'agenda:limpar-cache'
+
+/** Marca que o cache do Firestore não pôde ser apagado ao sair (ex.: outra aba aberta). */
+export function flagCacheClear(): void {
+  localStorage.setItem(CLEAR_FLAG, '1')
+}
+
+/**
+ * Se a saída anterior não conseguiu apagar o cache, tenta agora, antes de o app usar o Firestore.
+ * Assíncrono de propósito: getDb() continua síncrono. Devolve false se ainda não deu.
+ */
+export async function finishPendingCacheClear(): Promise<boolean> {
+  if (!localStorage.getItem(CLEAR_FLAG)) return true
+  const old = getDb()
+  db = null
+  try {
+    await terminate(old)
+    await clearIndexedDbPersistence(old)
+    localStorage.removeItem(CLEAR_FLAG)
+    return true
+  } catch (e) {
+    console.error(e)
+    window.dispatchEvent(
+      new CustomEvent('store-error', {
+        detail: new Error('Feche as outras abas da Agenda para terminar de sair da conta.'),
+      }),
+    )
+    return false
+  }
+}
+
 /** Encerra o Firestore e apaga o cache local (ao trocar de conta). A próxima getDb() recria. */
 export async function resetDb(): Promise<void> {
   if (!db) return

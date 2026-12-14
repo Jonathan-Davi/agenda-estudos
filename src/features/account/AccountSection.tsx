@@ -7,9 +7,11 @@ import { forceSignOut, signOutAndClear } from './session'
 export function AccountSection() {
   const user = useCurrentUser()
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function handleSignOut() {
     setBusy(true)
+    setError(null)
     try {
       const result = await signOutAndClear()
       if (
@@ -18,6 +20,9 @@ export function AccountSection() {
       ) {
         await forceSignOut()
       }
+    } catch (e) {
+      console.error(e)
+      setError('Não foi possível sair agora. Tente de novo.')
     } finally {
       setBusy(false)
     }
@@ -30,6 +35,11 @@ export function AccountSection() {
       <button className={buttonClass('secondary')} disabled={busy} onClick={handleSignOut}>
         <LogOut size={16} aria-hidden="true" /> Sair
       </button>
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-[#ff9aa8]">
+          {error}
+        </p>
+      )}
     </section>
   )
 }

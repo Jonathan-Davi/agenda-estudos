@@ -1,9 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import {
-  createUserWithEmailAndPassword,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-} from 'firebase/auth'
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { buttonClass } from '@/components/ui/Button'
 import { Field, TextInput } from '@/components/ui/Field'
@@ -11,11 +7,11 @@ import { FormError } from '@/components/ui/FormError'
 import { auth } from '@/lib/firebase'
 import { authErrorMessage } from './authErrors'
 
-type Mode = 'entrar' | 'criar' | 'esqueci'
+// Projeto fechado: as contas são criadas à mão no console do Firebase, por isso não há cadastro aqui.
+type Mode = 'entrar' | 'esqueci'
 
 const SUBMIT_LABEL: Record<Mode, string> = {
   entrar: 'Entrar',
-  criar: 'Criar conta',
   esqueci: 'Enviar link',
 }
 
@@ -42,12 +38,11 @@ export function LoginPage() {
     try {
       const mail = email.trim()
       if (mode === 'entrar') await signInWithEmailAndPassword(auth, mail, password)
-      else if (mode === 'criar') await createUserWithEmailAndPassword(auth, mail, password)
       else {
         await sendPasswordResetEmail(auth, mail)
         setInfo('Enviamos um link para redefinir a senha.')
       }
-      // Ao entrar/criar, o AuthGate troca a tela sozinho.
+      // Ao entrar, o AuthGate troca a tela sozinho.
     } catch (err) {
       setError(authErrorMessage((err as { code?: string }).code ?? '', mode))
     } finally {
@@ -61,6 +56,9 @@ export function LoginPage() {
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <AppIcon size={48} />
           <h1 className="m-0 font-display text-2xl font-semibold">Agenda de Estudos</h1>
+          <p className="m-0 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text-2">
+            Este é um projeto fechado. O acesso é só para quem recebeu uma conta do administrador.
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -77,14 +75,13 @@ export function LoginPage() {
             )}
           </Field>
           {mode !== 'esqueci' && (
-            <Field label="Senha" hint={mode === 'criar' ? 'Pelo menos 6 caracteres.' : undefined}>
+            <Field label="Senha">
               {(id) => (
                 <TextInput
                   id={id}
                   type="password"
-                  autoComplete={mode === 'criar' ? 'new-password' : 'current-password'}
+                  autoComplete="current-password"
                   required
-                  minLength={mode === 'criar' ? 6 : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
@@ -106,14 +103,9 @@ export function LoginPage() {
 
         <div className="mt-4 flex flex-col items-center gap-1 text-sm text-muted">
           {mode === 'entrar' && (
-            <>
-              <button type="button" className="min-h-11 underline hover:text-text" onClick={() => changeMode('criar')}>
-                Criar conta
-              </button>
-              <button type="button" className="min-h-11 underline hover:text-text" onClick={() => changeMode('esqueci')}>
-                Esqueci a senha
-              </button>
-            </>
+            <button type="button" className="min-h-11 underline hover:text-text" onClick={() => changeMode('esqueci')}>
+              Esqueci a senha
+            </button>
           )}
           {mode !== 'entrar' && (
             <button type="button" className="min-h-11 underline hover:text-text" onClick={() => changeMode('entrar')}>

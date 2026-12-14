@@ -10,7 +10,7 @@ const MESSAGES: Record<string, string> = {
 }
 
 /** Traduz o código de erro do Firebase Auth (as mensagens originais vêm em inglês). */
-export function authErrorMessage(code: string, mode: 'entrar' | 'criar' | 'esqueci' = 'entrar'): string {
+export function authErrorMessage(code: string, mode: 'entrar' | 'esqueci' = 'entrar'): string {
   if (MESSAGES[code]) return MESSAGES[code]
   return mode === 'esqueci' ? 'Não foi possível concluir. Tente de novo.' : 'Não foi possível entrar. Tente de novo.'
 }

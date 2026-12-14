@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { TimerSettings } from '@/features/timer/timerMachine'
 import { REMOVE, type DataStore } from './types'
 
 // Sem imports do Firebase: a mesma suíte roda contra a memória e contra o emulador do Firestore.
@@ -43,20 +44,50 @@ export function runStoreContract(name: string, make: () => Promise<DataStore> | 
       expect(await ids([['subjectId', 'in', ['s2', 's1']], ['startedAt', '>=', '2026-12-05'], ['startedAt', '<=', '2026-12-06']])).toEqual(['2', '3'])
     })
 
+    it('update de documento inexistente é ignorado e não cria nada', async () => {
+      const s = await make()
+      s.write([{ type: 'update', table: 'subjects', id: 'fantasma', changes: { x: 1 } }])
+      s.write([{ type: 'set', table: 'subjects', value: { id: 'ok' } }])
+      await vi.waitFor(async () => expect(await s.get('subjects', 'ok')).toEqual({ id: 'ok' }))
+      expect(await s.get('subjects', 'fantasma')).toBeUndefined()
+      expect(await s.list('subjects')).toEqual([{ id: 'ok' }])
+    })
+
+    it('update no mesmo write de um set anterior aplica', async () => {
+      const s = await make()
+      s.write([
+        { type: 'set', table: 'subjects', value: { id: 'a', x: 1 } },
+        { type: 'update', table: 'subjects', id: 'a', changes: { x: 2 } },
+      ])
+      expect(await s.get('subjects', 'a')).toEqual({ id: 'a', x: 2 })
+    })
+
     it('watch recebe o estado inicial e cada mudança, e para ao cancelar', async () => {
       const s = await make()
       const seen: { id: string }[][] = []
       const stop = s.watch<{ id: string }>('tracks', [], (rows) => seen.push(rows))
-      await new Promise((r) => setTimeout(r, 50))
-      expect(seen.at(-1)).toEqual([])
+      await vi.waitFor(() => expect(seen.at(-1)).toEqual([]))
       s.write([{ type: 'set', table: 'tracks', value: { id: 'a' } }])
-      await new Promise((r) => setTimeout(r, 50))
-      expect(seen.at(-1)).toEqual([{ id: 'a' }])
+      await vi.waitFor(() => expect(seen.at(-1)).toEqual([{ id: 'a' }]))
       stop()
       const n = seen.length
       s.write([{ type: 'set', table: 'tracks', value: { id: 'b' } }])
+      await s.get('tracks', 'b') // dá tempo de qualquer notificação indevida chegar
       await new Promise((r) => setTimeout(r, 50))
       expect(seen.length).toBe(n)
+    })
+
+    it('watch só é notificado por mudanças da própria tabela', async () => {
+      const s = await make()
+      let calls = 0
+      const stop = s.watch('tracks', [], () => calls++)
+      await vi.waitFor(() => expect(calls).toBeGreaterThan(0))
+      const n = calls
+      s.write([{ type: 'set', table: 'subjects', value: { id: 'a' } }])
+      await s.get('subjects', 'a')
+      await new Promise((r) => setTimeout(r, 50))
+      expect(calls).toBe(n)
+      stop()
     })
 
     it('write devolve undefined na hora', async () => {
@@ -64,17 +95,28 @@ export function runStoreContract(name: string, make: () => Promise<DataStore> | 
       expect(s.write([{ type: 'set', table: 'tracks', value: { id: 'a' } }])).toBeUndefined()
     })
 
-    it('settings: saveSettings mescla e watchSettings notifica', async () => {
+    it('settings: saveSettings substitui o timer inteiro e watchSettings notifica', async () => {
       const s = await make()
       expect(await s.getSettings()).toEqual({})
       const seen: unknown[] = []
       const stop = s.watchSettings((v) => seen.push(v))
-      const timer = { focusMin: 30 } as never
-      s.saveSettings({ timer })
-      await new Promise((r) => setTimeout(r, 50))
-      expect((await s.getSettings()).timer).toEqual(timer)
-      expect(seen.at(-1)).toEqual({ timer })
+      const first: TimerSettings = { focusMinutes: 30, breakMinutes: 6, longBreakMinutes: 20, longBreakEvery: 3 }
+      const second: TimerSettings = { focusMinutes: 50, breakMinutes: 10, longBreakMinutes: 30, longBreakEvery: 2 }
+      s.saveSettings({ timer: first })
+      await vi.waitFor(() => expect(seen.at(-1)).toEqual({ timer: first }))
+      s.saveSettings({ timer: second })
+      await vi.waitFor(() => expect(seen.at(-1)).toEqual({ timer: second }))
+      expect((await s.getSettings()).timer).toEqual(second)
       stop()
+    })
+
+    it('settings: chaves não relacionadas sobrevivem a saveSettings({ timer })', async () => {
+      const s = await make()
+      const timer: TimerSettings = { focusMinutes: 40, breakMinutes: 8, longBreakMinutes: 25, longBreakEvery: 4 }
+      s.saveSettings({ other: 'keep' } as never) // chave futura fora do tipo atual
+      s.saveSettings({ timer })
+      await vi.waitFor(async () => expect((await s.getSettings()).timer).toEqual(timer))
+      expect(await s.getSettings()).toEqual({ other: 'keep', timer })
     })
   })
 }

@@ -9,5 +9,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/rules/**/*.test.ts'],
+    // Os arquivos trocam as regras do mesmo emulador: não podem rodar em paralelo.
+    fileParallelism: false,
   },
 })

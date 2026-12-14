@@ -26,7 +26,7 @@ function clean(row: Row): Row {
 /** Implementação em memória, usada nos testes. Notifica os observadores de forma síncrona. */
 export function createMemoryStore(): DataStore & { writesFlushed: number } {
   const tables = new Map<TableName, Map<string, Row>>(BACKUP_TABLES.map((t) => [t, new Map()]))
-  const watchers = new Set<() => void>()
+  const watchers = new Map<() => void, TableName>()
   let settings: UserSettings = {}
   const settingsWatchers = new Set<(s: UserSettings) => void>()
 
@@ -60,7 +60,7 @@ export function createMemoryStore(): DataStore & { writesFlushed: number } {
     },
     watch<T>(table: TableName, filters: Filter[], onChange: (rows: T[]) => void) {
       const fire = () => onChange(query(table, filters) as T[])
-      watchers.add(fire)
+      watchers.set(fire, table)
       fire()
       return () => { watchers.delete(fire) }
     },
@@ -69,7 +69,12 @@ export function createMemoryStore(): DataStore & { writesFlushed: number } {
         ops.slice(i, i + BATCH).forEach(apply)
         store.writesFlushed++
       }
-      watchers.forEach((f) => f())
+      const touched = new Set(ops.map((o) => o.table))
+      // Um observador que lança não pode impedir os demais.
+      for (const [f, t] of [...watchers]) {
+        if (!touched.has(t)) continue
+        try { f() } catch (e) { console.error(e) }
+      }
     },
     async getSettings() {
       return structuredClone(settings)
@@ -81,7 +86,9 @@ export function createMemoryStore(): DataStore & { writesFlushed: number } {
     },
     saveSettings(changes: Partial<UserSettings>) {
       settings = { ...settings, ...structuredClone(changes) }
-      settingsWatchers.forEach((f) => f(structuredClone(settings)))
+      for (const f of [...settingsWatchers]) {
+        try { f(structuredClone(settings)) } catch (e) { console.error(e) }
+      }
     },
   }
   return store

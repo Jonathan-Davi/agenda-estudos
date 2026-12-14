@@ -20,9 +20,13 @@ export function ErrorBanner() {
     const onError = (e: ErrorEvent) => show(e.error ?? e.message)
     window.addEventListener('unhandledrejection', onRejection)
     window.addEventListener('error', onError)
+    // Falhas de gravação em segundo plano (Firestore), como ao ser barrado pelas regras.
+    const onStoreError = (e: Event) => show((e as CustomEvent).detail)
+    window.addEventListener('store-error', onStoreError)
     return () => {
       window.removeEventListener('unhandledrejection', onRejection)
       window.removeEventListener('error', onError)
+      window.removeEventListener('store-error', onStoreError)
     }
   }, [])
 

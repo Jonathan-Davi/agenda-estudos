@@ -5,6 +5,8 @@ export type StoredProposal = {
   summary: string
   content: unknown
   created?: { at: string; subjectIds: string[]; newTopics: number; newCards: number }
+  /** Descartada pelo usuário: o cartão some da conversa. */
+  discarded?: boolean
 }
 
 export type StoredMessage =

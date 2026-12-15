@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { addDays, endOfDay, format, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { Check, Flame, Play, Settings } from 'lucide-react'
+import { Check, Flame, Play, Settings, Sparkles } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { PageLoading } from '@/components/ui/PageLoading'
 import { Button, buttonClass } from '@/components/ui/Button'
@@ -17,6 +17,21 @@ import { TrackTag } from '@/features/subjects/TrackTag'
 import { DueReviews } from '@/features/reviews/DueReviews'
 import { DueFlashcards } from '@/features/flashcards/DueFlashcards'
 import { allocateBlocks, computeStreak, currentOrNextBlock, nextEventPerTrack, sessionDay } from './todayStats'
+
+const iconLink =
+  'flex size-11 items-center justify-center rounded-xl border border-border bg-surface text-text-2 hover:text-text'
+
+const AssistantLink = () => (
+  <Link to="/assistente" aria-label="Assistente" className={iconLink}>
+    <Sparkles size={20} aria-hidden="true" />
+  </Link>
+)
+
+const SettingsLink = () => (
+  <Link to="/ajustes" aria-label="Ajustes" className={iconLink}>
+    <Settings size={20} aria-hidden="true" />
+  </Link>
+)
 
 /** Até quantos dias para trás a sequência de estudo é procurada. */
 const STREAK_LOOKBACK_DAYS = 120
@@ -48,13 +63,10 @@ export function TodayPage() {
       title="Hoje"
       subtitle={dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}
       action={
-        <Link
-          to="/ajustes"
-          aria-label="Ajustes"
-          className="flex size-11 items-center justify-center rounded-xl border border-border bg-surface text-text-2 hover:text-text"
-        >
-          <Settings size={20} aria-hidden="true" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <AssistantLink />
+          <SettingsLink />
+        </div>
       }
     />
   )
@@ -133,13 +145,8 @@ export function TodayPage() {
                 {streak} {streak === 1 ? 'dia' : 'dias'}
               </span>
             )}
-            <Link
-              to="/ajustes"
-              aria-label="Ajustes"
-              className="flex size-11 items-center justify-center rounded-xl border border-border bg-surface text-text-2 hover:text-text"
-            >
-              <Settings size={20} aria-hidden="true" />
-            </Link>
+            <AssistantLink />
+            <SettingsLink />
           </div>
         }
       />

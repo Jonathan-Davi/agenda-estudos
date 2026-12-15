@@ -57,7 +57,7 @@ export function LoginPage() {
           <AppIcon size={48} />
           <h1 className="m-0 font-display text-2xl font-semibold">Agenda de Estudos</h1>
           <p className="m-0 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text-2">
-            Este é um projeto fechado. O acesso é só para quem recebeu uma conta do administrador.
+            Este é um projeto fechado. O acesso é restrito para quem recebeu uma conta do administrador.
           </p>
         </div>
 

@@ -85,6 +85,33 @@ describe('callGemini', () => {
     await expect(p).rejects.not.toThrow(/KEY/)
   })
 
+  it('modelo sobrecarregado (503) → tenta o modelo leve, sem config de raciocínio', async () => {
+    const f = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
+      String(url).includes('modelo-x:')
+        ? new Response(JSON.stringify({ error: { message: 'high demand' } }), { status: 503 })
+        : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok leve' }] } }] }), { status: 200 }),
+    )
+    const r = await callGemini(input, { ...opts(f as never), fallbackModel: 'leve-y' })
+    expect(r.text).toBe('ok leve')
+    expect(String(f.mock.calls[1][0])).toContain('/models/leve-y:generateContent')
+    expect(JSON.parse(String(f.mock.calls[1][1]!.body)).generationConfig).toBeUndefined()
+  })
+
+  it('tempo esgotado no primeiro modelo → tenta o modelo leve', async () => {
+    const f = vi.fn(async (url: string | URL | Request, _init?: RequestInit) => {
+      if (String(url).includes('modelo-x:')) throw new DOMException('timeout', 'TimeoutError')
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }), { status: 200 })
+    })
+    const r = await callGemini(input, { ...opts(f as never), fallbackModel: 'leve-y' })
+    expect(r.text).toBe('ok')
+  })
+
+  it('erro de pedido (400) não troca de modelo', async () => {
+    const f = fakeFetch(400, { error: { message: 'bad' } })
+    await expect(callGemini(input, { ...opts(f), fallbackModel: 'leve-y' })).rejects.toThrow('Gemini HTTP 400: bad')
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
   it('sem candidatos → "Não consegui responder agora."', async () => {
     const r = await callGemini(input, opts(fakeFetch(200, { candidates: [] })))
     expect(r).toEqual({ text: 'Não consegui responder agora.', proposals: [] })

@@ -1,7 +1,16 @@
 import { RateLimitError, type AssistantReply, type AssistantRequest } from './assistant.js'
 
 export type GeminiInput = AssistantRequest
-export type GeminiOptions = { apiKey: string; model: string; fetch: typeof fetch }
+export type GeminiOptions = {
+  apiKey: string
+  model: string
+  /** Modelo mais leve, usado quando o principal está sobrecarregado (5xx) ou demora demais. */
+  fallbackModel?: string
+  fetch: typeof fetch
+}
+
+/** Erro que vale tentar de novo em outro modelo: sobrecarga do Google ou tempo esgotado. */
+class TransientError extends Error {}
 
 export const FALLBACK_TEXT = 'Não consegui responder agora.'
 
@@ -67,30 +76,17 @@ type Part = { text?: string; functionCall?: { name?: string; args?: { resumo?: u
 type GeminiResponse = { candidates?: { content?: { parts?: Part[] } }[] }
 
 export async function callGemini(input: GeminiInput, opts: GeminiOptions): Promise<AssistantReply> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${opts.model}:generateContent`
-  const res = await opts.fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': opts.apiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: `${INSTRUCTIONS}\n${input.context}` }] },
-      contents: input.messages.map((m) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.text }],
-      })),
-      tools: [{ functionDeclarations: [proposeFunction] }],
-      toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
-      // Pensar pouco: com o padrão, respostas com proposta passavam de 30 s.
-      generationConfig: { thinkingConfig: { thinkingLevel: 'low' } },
-    }),
-    // Abaixo dos 60 s que a função tem na Vercel (vercel.json).
-    signal: AbortSignal.timeout(55000),
-  })
-  if (res.status === 429) throw new RateLimitError()
-  if (!res.ok) {
-    // A mensagem de erro do Google ajuda a achar a causa no log; ela não traz a chave.
-    const body = (await res.json().catch(() => null)) as { error?: { message?: unknown } } | null
-    const message = typeof body?.error?.message === 'string' ? body.error.message : ''
-    throw new Error(`Gemini HTTP ${res.status}${message ? `: ${message}` : ''}`)
+  let res: Response
+  if (opts.fallbackModel) {
+    // Os dois cabem nos 60 s da função na Vercel (vercel.json).
+    try {
+      res = await request(input, opts, opts.model, true, 25000)
+    } catch (e) {
+      if (!(e instanceof TransientError)) throw e
+      res = await request(input, opts, opts.fallbackModel, false, 30000)
+    }
+  } else {
+    res = await request(input, opts, opts.model, true, 55000)
   }
 
   const data = (await res.json()) as GeminiResponse
@@ -104,4 +100,39 @@ export async function callGemini(input: GeminiInput, opts: GeminiOptions): Promi
   }
   if (!text && proposals.length === 0) return { text: FALLBACK_TEXT, proposals: [] }
   return { text, proposals }
+}
+
+async function request(input: GeminiInput, opts: GeminiOptions, model: string, lowThinking: boolean, timeoutMs: number) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
+  let res: Response
+  try {
+    res = await opts.fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': opts.apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: `${INSTRUCTIONS}\n${input.context}` }] },
+        contents: input.messages.map((m) => ({
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: m.text }],
+        })),
+        tools: [{ functionDeclarations: [proposeFunction] }],
+        toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+        // Pensar pouco: com o padrão, respostas com proposta passavam de 30 s. O modelo leve não recebe esta config.
+        ...(lowThinking ? { generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } } : {}),
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+  } catch (e) {
+    if (e instanceof Error && e.name === 'TimeoutError') throw new TransientError(`TimeoutError em ${model}`)
+    throw e
+  }
+  if (res.status === 429) throw new RateLimitError()
+  if (!res.ok) {
+    // A mensagem de erro do Google ajuda a achar a causa no log; ela não traz a chave.
+    const body = (await res.json().catch(() => null)) as { error?: { message?: unknown } } | null
+    const message = typeof body?.error?.message === 'string' ? body.error.message : ''
+    const text = `Gemini HTTP ${res.status}${message ? `: ${message}` : ''}`
+    throw res.status >= 500 ? new TransientError(`${text} (${model})`) : new Error(text)
+  }
+  return res
 }

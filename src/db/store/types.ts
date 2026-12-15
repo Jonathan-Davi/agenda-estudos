@@ -1,5 +1,6 @@
 import type { BACKUP_TABLES } from '@/db/tables'
 import type { TimerSettings } from '@/features/timer/timerMachine'
+import type { Availability } from '@/features/schedule/availability'
 
 export type TableName = (typeof BACKUP_TABLES)[number]
 export type FilterOp = '==' | '<' | '<=' | '>' | '>=' | 'in'
@@ -15,6 +16,8 @@ export type WriteOp =
 
 export interface UserSettings {
   timer?: TimerSettings
+  /** Horários livres de cada dia da semana, usados pelo gerador da semana. */
+  availability?: Availability
   /** Quando os dados antigos do aparelho foram enviados para a conta. */
   migratedFromDeviceAt?: string
 }

@@ -1,0 +1,117 @@
+import { useEffect, useState } from 'react'
+import { Plus, X } from 'lucide-react'
+import { TextInput } from '@/components/ui/Field'
+import {
+  DAY_KEYS,
+  saveAvailability,
+  useAvailability,
+  type Availability,
+  type DayKey,
+  type TimeRange,
+} from '@/features/schedule/availability'
+
+const DAY_NAMES: Record<DayKey, string> = {
+  '0': 'Segunda',
+  '1': 'Terça',
+  '2': 'Quarta',
+  '3': 'Quinta',
+  '4': 'Sexta',
+  '5': 'Sábado',
+  '6': 'Domingo',
+}
+
+const NEW_RANGE: TimeRange = { start: '19:00', end: '21:00' }
+
+const isValidRange = (r: TimeRange) => /^\d{2}:\d{2}$/.test(r.start) && /^\d{2}:\d{2}$/.test(r.end) && r.start < r.end
+
+/** Horários livres de cada dia, usados pelo botão Gerar semana da Agenda. */
+export function AvailabilitySection() {
+  const saved = useAvailability()
+  // Rascunho local: enquanto uma faixa está incompleta (fim antes do início), não grava nada.
+  const [draft, setDraft] = useState<Availability | undefined>(saved)
+  useEffect(() => {
+    if (saved) setDraft(saved)
+  }, [saved])
+
+  if (!draft) return null
+
+  function change(day: DayKey, ranges: TimeRange[]) {
+    const next = { ...draft!, [day]: ranges }
+    setDraft(next)
+    if (DAY_KEYS.every((k) => next[k].every(isValidRange))) saveAvailability(next)
+  }
+
+  return (
+    <section id="horarios" className="flex scroll-mt-4 flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="m-0 font-display text-lg font-semibold">Horários para estudar</h2>
+        <p className="m-0 text-sm text-muted">Os horários livres de cada dia. O gerador da semana usa só esses horários.</p>
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {DAY_KEYS.map((day) => {
+          const ranges = draft[day]
+          return (
+            <li key={day} className="flex flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">{DAY_NAMES[day]}</span>
+                <button
+                  type="button"
+                  onClick={() => change(day, [...ranges, ranges.length ? nextRange(ranges) : NEW_RANGE])}
+                  className="inline-flex min-h-11 items-center gap-1 text-[13px] text-muted hover:text-text"
+                >
+                  <Plus size={14} aria-hidden="true" /> horário
+                </button>
+              </div>
+              {ranges.length === 0 && <span className="text-[13px] text-muted">Sem horário livre.</span>}
+              {ranges.map((r, i) => {
+                const update = (patch: Partial<TimeRange>) =>
+                  change(
+                    day,
+                    ranges.map((x, j) => (j === i ? { ...x, ...patch } : x)),
+                  )
+                return (
+                  <div key={i} className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      <TextInput
+                        type="time"
+                        aria-label={`${DAY_NAMES[day]}: início`}
+                        value={r.start}
+                        onChange={(e) => update({ start: e.target.value })}
+                      />
+                      <span className="text-muted">até</span>
+                      <TextInput
+                        type="time"
+                        aria-label={`${DAY_NAMES[day]}: fim`}
+                        value={r.end}
+                        onChange={(e) => update({ end: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Remover horário de ${DAY_NAMES[day]}`}
+                        onClick={() => change(day, ranges.filter((_, j) => j !== i))}
+                        className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface-3 hover:text-text"
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                    {!isValidRange(r) && (
+                      <span className="text-xs text-[#ff9aa8]">O fim precisa ser depois do início.</span>
+                    )}
+                  </div>
+                )
+              })}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/** Sugere uma faixa nova depois da última do dia. */
+function nextRange(ranges: TimeRange[]): TimeRange {
+  const last = ranges[ranges.length - 1].end
+  const h = Math.min(Number(last.slice(0, 2)) + 1, 22)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return { start: `${pad(h)}:00`, end: `${pad(h + 1)}:00` }
+}

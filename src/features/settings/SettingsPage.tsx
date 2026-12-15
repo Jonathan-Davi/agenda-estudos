@@ -10,6 +10,7 @@ import { BackupSection } from './BackupSection'
 import { ImportSection } from '@/features/import/ImportSection'
 import { ReminderSection } from './ReminderSection'
 import { TimerSection } from './TimerSection'
+import { AvailabilitySection } from './AvailabilitySection'
 import { AboutSection } from './AboutSection'
 
 const TABLE_LABELS: Record<string, string> = {
@@ -115,6 +116,8 @@ export function SettingsPage() {
         </section>
 
         <TimerSection />
+
+        <AvailabilitySection />
 
         <ReminderSection />
 

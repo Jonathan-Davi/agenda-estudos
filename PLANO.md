@@ -87,6 +87,13 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 - [x] Cada bloco já vem com o próximo tópico pendente; tópicos já planejados na semana ficam por último
 - [x] Prévia antes de gravar: trocar matéria, tirar bloco, Aplicar; nada que já está na Agenda é alterado
 
+### Assistente com IA
+- [x] Chat em `/assistente` (botão ✨ na tela Hoje), com sugestões, aviso sem internet e "Nova conversa"
+- [x] Função na Vercel (`api/assistente.ts`) confere o login do Firebase e chama o Gemini; a chave `GEMINI_API_KEY` fica só no servidor
+- [x] A IA propõe trilhas, matérias, tópicos e cartões; nada é gravado sem tocar em **Criar**, e cada proposta só cria uma vez
+- [x] Conversa guardada só no aparelho (últimas 50 mensagens), apagada ao sair da conta
+- [ ] Questões de múltipla escolha criadas pela IA
+
 ## Design
 
 - Mobile-first e responsivo: barra inferior no celular, lateral no desktop.

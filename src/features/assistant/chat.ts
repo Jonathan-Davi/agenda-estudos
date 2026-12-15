@@ -42,10 +42,13 @@ export async function fetchReply(history: StoredMessage[], context: string, ask:
   }
 }
 
-/** Para "Tentar de novo": tira os balões de erro do fim e reaproveita a última mensagem do usuário. */
-export function withoutTrailingErrors(history: StoredMessage[]): StoredMessage[] {
+/**
+ * Para "Tentar de novo" (balão de erro ou proposta inválida): tira tudo depois da última mensagem do usuário,
+ * que é reenviada sem ser duplicada. Sem mensagem do usuário, devolve [].
+ */
+export function retryBase(history: StoredMessage[]): StoredMessage[] {
   let end = history.length
-  while (end > 0 && history[end - 1].role === 'error') end--
+  while (end > 0 && history[end - 1].role !== 'user') end--
   return end === history.length ? history : history.slice(0, end)
 }
 

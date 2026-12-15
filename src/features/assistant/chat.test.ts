@@ -11,7 +11,7 @@ import {
   summaryText,
   updateProposal,
   userMessage,
-  withoutTrailingErrors,
+  retryBase,
 } from './chat'
 import type { StoredMessage } from './history'
 
@@ -81,12 +81,15 @@ describe('mensagens do chat', () => {
     })
   })
 
-  it('Tentar de novo tira só os erros do fim, sem duplicar a mensagem do usuário', () => {
+  it('Tentar de novo volta até a última mensagem do usuário, sem duplicá-la', () => {
     const u = userMessage('oi')
     const history: StoredMessage[] = [u, { id: 'e1', role: 'error', text: 'x', retry: true }]
-    expect(withoutTrailingErrors(history)).toEqual([u])
-    const middle: StoredMessage[] = [{ id: 'e0', role: 'error', text: 'x' }, u]
-    expect(withoutTrailingErrors(middle)).toEqual(middle)
+    expect(retryBase(history)).toEqual([u])
+    // Proposta inválida: a resposta do assistente sai e a pergunta é refeita.
+    const invalid = replyMessage({ text: '', proposals: [{ kind: 'conteudo', summary: '', content: { tracks: [] } }] })
+    expect(retryBase([userMessage('antes'), u, invalid])).toHaveLength(2)
+    expect(retryBase([userMessage('antes'), u, invalid]).at(-1)).toBe(u)
+    expect(retryBase([invalid])).toEqual([])
   })
 
   it('updateProposal muda só a proposta indicada', () => {

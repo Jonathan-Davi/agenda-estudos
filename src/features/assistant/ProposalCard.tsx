@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Check } from 'lucide-react'
+import { Check, RotateCcw } from 'lucide-react'
 import { buttonClass } from '@/components/ui/Button'
 import { FormError } from '@/components/ui/FormError'
 import { createProposal, previewProposal, summaryText, type PreviewResult } from './chat'
@@ -12,10 +12,13 @@ interface ProposalCardProps {
   proposal: StoredProposal
   onCreated: (created: NonNullable<StoredProposal['created']>) => void
   onDiscard: () => void
+  /** Proposta inválida: refaz a última pergunta. Só vem na última mensagem da conversa. */
+  onRetry?: () => void
+  retryDisabled?: boolean
 }
 
 /** Cartão de uma proposta da IA: prévia com os dados de agora, Criar (uma única vez) e Descartar. */
-export function ProposalCard({ proposal, onCreated, onDiscard }: ProposalCardProps) {
+export function ProposalCard({ proposal, onCreated, onDiscard, onRetry, retryDisabled }: ProposalCardProps) {
   const { created } = proposal
   const [preview, setPreview] = useState<PreviewResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -88,9 +91,16 @@ export function ProposalCard({ proposal, onCreated, onDiscard }: ProposalCardPro
 
   if (!preview.ok) {
     return (
-      <p role="alert" className="m-0 rounded-2xl border border-border bg-surface-2 px-3.5 py-2.5 text-sm text-text-2">
-        Não consegui montar essa proposta: {preview.reason}
-      </p>
+      <div className="flex flex-col items-start gap-2">
+        <p role="alert" className="m-0 rounded-2xl border border-border bg-surface-2 px-3.5 py-2.5 text-sm text-text-2">
+          Não consegui montar essa proposta: {preview.reason}
+        </p>
+        {onRetry && (
+          <button className={buttonClass('ghost')} disabled={retryDisabled} onClick={onRetry}>
+            <RotateCcw size={16} aria-hidden="true" /> Tentar de novo
+          </button>
+        )}
+      </div>
     )
   }
 

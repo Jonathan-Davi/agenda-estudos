@@ -9,7 +9,7 @@ import { useWatch } from '@/db/useWatch'
 import type { Topic } from '@/db/types'
 import { useCurrentUser } from '@/features/account/AuthGate'
 import { buildContext } from './context'
-import { SUGGESTIONS, fetchReply, updateProposal, userMessage, withoutTrailingErrors } from './chat'
+import { SUGGESTIONS, fetchReply, updateProposal, userMessage, retryBase } from './chat'
 import { loadHistory, saveHistory, type StoredMessage } from './history'
 import { ProposalCard } from './ProposalCard'
 
@@ -108,7 +108,7 @@ export function AssistantPage() {
 
   function retry() {
     if (pending) return
-    const base = withoutTrailingErrors(messages)
+    const base = retryBase(messages)
     if (base.at(-1)?.role !== 'user') return
     void ask(base)
   }
@@ -186,6 +186,8 @@ export function AssistantPage() {
                       proposal={p}
                       onCreated={(created) => setMessages((prev) => updateProposal(prev, p.id, { created }))}
                       onDiscard={() => setMessages((prev) => updateProposal(prev, p.id, { discarded: true }))}
+                      onRetry={m === last && !pending ? retry : undefined}
+                      retryDisabled={!online}
                     />
                   </div>
                 ))}

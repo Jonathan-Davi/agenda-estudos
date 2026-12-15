@@ -49,6 +49,14 @@ describe('histórico do assistente', () => {
     expect(out[19].text).toBe('m24')
   })
 
+  it('toRequestMessages corta cada texto em 4000 caracteres, mantendo o começo', () => {
+    const long = 'a'.repeat(3999) + 'b' + 'c'.repeat(1000)
+    const out = toRequestMessages([user(1), { id: 'r', role: 'assistant', text: long, proposals: [] }])
+    expect(out[1].text).toHaveLength(4000)
+    expect(out[1].text.endsWith('ab')).toBe(true)
+    expect(out[0].text).toBe('m1')
+  })
+
   it('clearAllHistories remove só assistente:*', () => {
     saveHistory('a', [user(1)])
     saveHistory('b', [user(2)])

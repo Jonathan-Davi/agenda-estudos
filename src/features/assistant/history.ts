@@ -17,6 +17,8 @@ export type StoredMessage =
 const PREFIX = 'assistente:'
 const MAX_STORED = 50
 const MAX_SENT = 20
+/** O servidor recusa mensagem maior que isso (LIMITS.messageChars em api/_lib/assistant.ts). */
+const MAX_CHARS = 4000
 
 /** Lê a conversa do aparelho; JSON inválido ou indisponível começa uma conversa nova. */
 export function loadHistory(uid: string): StoredMessage[] {
@@ -51,10 +53,10 @@ export function clearAllHistories(): void {
   }
 }
 
-/** Mensagens que vão para a IA: só usuário/assistente, as últimas 20. */
+/** Mensagens que vão para a IA: só usuário/assistente, as últimas 20, cada uma com até 4000 caracteres (o começo). */
 export function toRequestMessages(msgs: StoredMessage[]): ChatMessage[] {
   return msgs
     .filter((m): m is Extract<StoredMessage, { role: 'user' | 'assistant' }> => m.role !== 'error')
-    .map((m) => ({ role: m.role, text: m.text }))
+    .map((m) => ({ role: m.role, text: m.text.slice(0, MAX_CHARS) }))
     .slice(-MAX_SENT)
 }

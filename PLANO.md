@@ -80,6 +80,13 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 - Lembretes e o timer em andamento continuam no aparelho (localStorage)
 - Plano grátis (Spark): sem Cloud Functions
 
+### Gerador da semana
+- [x] Horários livres de cada dia em Ajustes (`settings.availability`, na conta)
+- [x] Botão **Gerar semana** na Agenda: blocos de 50 min com 10 de pausa, só nos horários livres que sobram
+- [x] Tempo por matéria segue a meta semanal; prova ou simulado em até 30 dias dobra a prioridade (até 60: ×1,5)
+- [x] Cada bloco já vem com o próximo tópico pendente; tópicos já planejados na semana ficam por último
+- [x] Prévia antes de gravar: trocar matéria, tirar bloco, Aplicar; nada que já está na Agenda é alterado
+
 ## Design
 
 - Mobile-first e responsivo: barra inferior no celular, lateral no desktop.

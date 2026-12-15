@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { store } from '@/db/store'
-import { EMPTY_AVAILABILITY, hasAvailability, rangeError, sanitizeAvailability, saveAvailability } from './availability'
+import { EMPTY_AVAILABILITY, hasAvailability, rangeError, timeOptions, sanitizeAvailability, saveAvailability } from './availability'
 
 describe('horários livres', () => {
   it('sem valor salvo vira a semana vazia', () => {
@@ -50,5 +50,16 @@ describe('horários livres', () => {
     const saved = (await store().getSettings()).availability!
     expect(saved['0']).toEqual([])
     expect(saved['1']).toEqual([{ start: '19:00', end: '21:00' }])
+  })
+
+  it('lista de horários de 15 em 15 minutos, mantendo um horário salvo fora da lista', () => {
+    const list = timeOptions()
+    expect(list).toHaveLength(96)
+    expect(list.slice(0, 3)).toEqual(['00:00', '00:15', '00:30'])
+    expect(list.at(-1)).toBe('23:45')
+    const withOdd = timeOptions('19:10')
+    expect(withOdd).toHaveLength(97)
+    expect(withOdd.slice(76, 79)).toEqual(['19:00', '19:10', '19:15'])
+    expect(timeOptions('')).toHaveLength(96)
   })
 })

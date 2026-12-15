@@ -38,6 +38,17 @@ export function sanitizeAvailability(raw: unknown): Availability {
   return out
 }
 
+const STEPS = Array.from({ length: 96 }, (_, i) => {
+  const m = i * 15
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+})
+
+/** Horários da lista de escolha, de 15 em 15 minutos; um horário salvo fora da lista entra no lugar certo. */
+export function timeOptions(current?: string): string[] {
+  if (!current || !TIME.test(current) || STEPS.includes(current)) return STEPS
+  return [...STEPS, current].sort()
+}
+
 /** Mensagem para mostrar sob uma faixa da tela de Ajustes; `null` se a faixa está certa. */
 export function rangeError(r: TimeRange): string | null {
   if (!TIME.test(r.start) || !TIME.test(r.end)) return 'Preencha o início e o fim.'

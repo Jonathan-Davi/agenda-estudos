@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
-import { TextInput } from '@/components/ui/Field'
+import { Select } from '@/components/ui/Field'
 import {
   DAY_KEYS,
   rangeError,
+  timeOptions,
   saveAvailability,
   useAvailability,
   type Availability,
@@ -76,19 +77,29 @@ export function AvailabilitySection() {
                   return (
                     <div key={i} className="flex flex-col gap-1">
                       <div className="flex items-center gap-2">
-                        <TextInput
-                          type="time"
+                        <Select
                           aria-label={`${DAY_NAMES[day]}: início`}
                           value={r.start}
                           onChange={(e) => update({ start: e.target.value })}
-                        />
+                        >
+                          {timeOptions(r.start).map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </Select>
                         <span className="text-muted">até</span>
-                        <TextInput
-                          type="time"
+                        <Select
                           aria-label={`${DAY_NAMES[day]}: fim`}
                           value={r.end}
                           onChange={(e) => update({ end: e.target.value })}
-                        />
+                        >
+                          {timeOptions(r.end).map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </Select>
                         <button
                           type="button"
                           aria-label={`Remover horário de ${DAY_NAMES[day]}`}

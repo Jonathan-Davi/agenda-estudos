@@ -59,11 +59,24 @@ describe('importContent', () => {
     const content = parseContentFile('modelo.csv', CSV_TEMPLATE)
     const write = vi.spyOn(store(), 'write')
     const preview = await importContent(content, { dryRun: true })
-    expect(preview).toEqual({ newTracks: 1, newSubjects: 2, existingSubjects: 1, newTopics: 4, newCards: 2, skipped: 1 })
+    expect(preview).toEqual({
+      newTracks: 1,
+      newSubjects: 2,
+      existingSubjects: 1,
+      newTopics: 4,
+      newCards: 2,
+      skipped: 1,
+      subjectIds: expect.any(Array),
+    })
+    expect(preview.subjectIds).toHaveLength(3)
+    expect(preview.subjectIds).toContain(subjectId)
     expect(await store().list('topics')).toHaveLength(1)
     expect(write).not.toHaveBeenCalled()
 
-    expect(await importContent(content)).toEqual(preview)
+    const done = await importContent(content)
+    expect(done).toMatchObject({ ...preview, subjectIds: expect.any(Array) })
+    expect(done.subjectIds).toHaveLength(3)
+    expect(done.subjectIds).toContain(subjectId)
     expect(write).toHaveBeenCalledTimes(1)
     const topics = (await store().list<Topic>('topics', [['subjectId', '==', subjectId]])).sort((a, b) => a.order - b.order)
     expect(topics.map((t) => [t.title, t.order])).toEqual([
@@ -75,5 +88,24 @@ describe('importContent', () => {
 
     // Importar de novo não acrescenta nada.
     expect(await importContent(content)).toMatchObject({ newTracks: 0, newSubjects: 0, newTopics: 0, newCards: 0 })
+  })
+
+  it('devolve os ids das matérias, e importar a mesma proposta duas vezes não duplica', async () => {
+    const content = {
+      tracks: [
+        {
+          name: 'Faculdade',
+          type: 'faculdade' as const,
+          subjects: [{ name: 'Cálculo', topics: ['Limites'], cards: [{ front: 'P?', back: 'R', topic: 'Limites' }] }],
+        },
+      ],
+      warnings: [],
+    }
+    const first = await importContent(content)
+    expect(first.subjectIds).toHaveLength(1)
+    expect(first).toMatchObject({ newSubjects: 1, newTopics: 1, newCards: 1 })
+    const second = await importContent(content)
+    expect(second).toMatchObject({ newSubjects: 0, existingSubjects: 1, newTopics: 0, newCards: 0 })
+    expect(second.subjectIds).toEqual(first.subjectIds)
   })
 })

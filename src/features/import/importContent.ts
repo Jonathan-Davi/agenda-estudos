@@ -14,6 +14,8 @@ export interface ImportSummary {
   newCards: number
   /** Tópicos e cartões que já existiam (mesmo nome/pergunta) e foram pulados. */
   skipped: number
+  /** Ids das matérias criadas ou reaproveitadas, na ordem do conteúdo (sem repetição). */
+  subjectIds: string[]
 }
 
 /**
@@ -22,7 +24,7 @@ export interface ImportSummary {
  * Com `dryRun`, só calcula o resumo para mostrar antes de confirmar. A gravação é um único `write`.
  */
 export async function importContent(content: ParsedContent, { dryRun = false } = {}): Promise<ImportSummary> {
-  const summary: ImportSummary = { newTracks: 0, newSubjects: 0, existingSubjects: 0, newTopics: 0, newCards: 0, skipped: 0 }
+  const summary: ImportSummary = { newTracks: 0, newSubjects: 0, existingSubjects: 0, newTopics: 0, newCards: 0, skipped: 0, subjectIds: [] }
   const now = new Date()
   const tracks = await store().list<Track>('tracks')
   const subjects = await store().list<Subject>('subjects')
@@ -61,6 +63,8 @@ export async function importContent(content: ParsedContent, { dryRun = false } =
         add.subjects.push(subject)
         summary.newSubjects++
       }
+
+      if (!summary.subjectIds.includes(subject.id)) summary.subjectIds.push(subject.id)
 
       let order = topics.reduce((max, x) => Math.max(max, x.order), -1) + 1
       for (const title of s.topics) {

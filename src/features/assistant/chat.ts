@@ -25,10 +25,10 @@ export function replyMessage(reply: AssistantReply): StoredMessage {
   return { id: newId(), role: 'assistant', text: typeof reply?.text === 'string' ? reply.text : '', proposals }
 }
 
-/** Falha vira balão de erro. Sessão expirada não adianta tentar de novo: precisa entrar outra vez. */
+/** Falha vira balão de erro. Sessão expirada (precisa entrar outra vez) e pedido recusado (400) não adiantam tentar de novo. */
 export function errorMessage(e: unknown): StoredMessage {
   const kind = e instanceof AssistantError ? e.kind : 'failed'
-  return { id: newId(), role: 'error', text: errorText(kind), retry: kind !== 'unauthorized' }
+  return { id: newId(), role: 'error', text: errorText(kind), retry: kind !== 'unauthorized' && kind !== 'bad_request' }
 }
 
 type Ask = (messages: ReturnType<typeof toRequestMessages>, context: string) => Promise<AssistantReply>

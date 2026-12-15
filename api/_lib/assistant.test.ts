@@ -44,6 +44,15 @@ describe('handleAssistant', () => {
     expect(d.callGemini).not.toHaveBeenCalled()
   })
 
+  it('mensagem vazia (ou só espaços) → 400', async () => {
+    for (const text of ['', '  \n ']) {
+      const d = deps()
+      const res = await handleAssistant(req({ messages: [{ role: 'user', text }], context: '' }), d)
+      expect(res.status).toBe(400)
+      expect(d.callGemini).not.toHaveBeenCalled()
+    }
+  })
+
   it('21 mensagens → 400', async () => {
     const messages = Array.from({ length: 21 }, () => ({ role: 'user', text: 'a' }))
     const res = await handleAssistant(req({ messages, context: '' }), deps())

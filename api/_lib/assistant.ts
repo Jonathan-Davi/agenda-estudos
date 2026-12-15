@@ -32,6 +32,7 @@ function parseRequest(body: unknown): AssistantRequest | null {
     const { role, text } = m as Record<string, unknown>
     if (role !== 'user' && role !== 'assistant') return null
     if (typeof text !== 'string' || text.length > LIMITS.messageChars) return null
+    if (text.trim() === '') return null
     clean.push({ role, text })
   }
   return { messages: clean, context }

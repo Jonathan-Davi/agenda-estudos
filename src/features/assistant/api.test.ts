@@ -24,6 +24,7 @@ describe('askAssistant', () => {
 
   it.each([
     [401, 'unauthorized'],
+    [400, 'bad_request'],
     [429, 'rate_limited'],
     [500, 'failed'],
     [502, 'failed'],
@@ -51,6 +52,7 @@ describe('askAssistant', () => {
 
   it('errorText traz as mensagens fixas', () => {
     expect(errorText('offline')).toBe('O assistente precisa de internet.')
+    expect(errorText('bad_request')).toBe('Não consegui falar com o assistente agora.')
     expect(errorText('failed')).toBe('Não consegui falar com o assistente agora.')
   })
 })

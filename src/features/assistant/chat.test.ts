@@ -52,6 +52,10 @@ describe('mensagens do chat', () => {
       text: 'Sua sessão expirou. Entre de novo para usar o assistente.',
       retry: false,
     })
+    expect(errorMessage(new AssistantError('bad_request'))).toMatchObject({
+      text: 'Não consegui falar com o assistente agora.',
+      retry: false,
+    })
     expect(errorMessage(new Error('x'))).toMatchObject({ text: 'Não consegui falar com o assistente agora.', retry: true })
   })
 

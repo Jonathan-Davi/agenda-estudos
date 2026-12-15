@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Subject, Topic, Track } from '@/db/types'
-import { buildContext } from './context'
+import { buildContext, MAX_CONTEXT_CHARS } from './context'
 
 const track = (over: Partial<Track> = {}): Track => ({ id: 't1', name: 'TRT', type: 'concurso', color: '#000', ...over })
 const subject = (over: Partial<Subject> = {}): Subject => ({
@@ -78,5 +78,18 @@ describe('buildContext', () => {
 
   it('sem trilhas, avisa que não há nenhuma', () => {
     expect(buildContext([], [], [])).toBe('Nenhuma trilha cadastrada ainda.')
+  })
+
+  it('nunca passa de 60 000 caracteres e avisa que cortou', () => {
+    expect(MAX_CONTEXT_CHARS).toBe(60_000)
+    const tracks = [track()]
+    const subjects = Array.from({ length: 3000 }, (_, i) => subject({ id: `s${i}`, name: `Matéria com nome bem comprido número ${i}` }))
+    const text = buildContext(tracks, subjects, [])
+    expect(text.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS)
+    expect(text.endsWith('(lista cortada)')).toBe(true)
+  })
+
+  it('contexto que cabe não é mexido', () => {
+    expect(buildContext([track()], [subject()], [topic()])).not.toContain('(lista cortada)')
   })
 })

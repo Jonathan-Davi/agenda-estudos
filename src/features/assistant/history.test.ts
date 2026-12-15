@@ -117,6 +117,37 @@ describe('histórico do assistente', () => {
     expect(out[0].text).toBe('m1')
   })
 
+  it('assistente só com proposta nunca vai com texto vazio e a IA vê a proposta e o estado', () => {
+    const msgs: StoredMessage[] = [
+      user(1),
+      {
+        id: 'a',
+        role: 'assistant',
+        text: '',
+        proposals: [
+          { id: 'p1', summary: 'Trilha TRT', content: { cards: 2 } },
+          { id: 'p2', summary: 'Outra', content: [1], created: { at: 'x', subjectIds: [], newTopics: 0, newCards: 0 } },
+          { id: 'p3', summary: 'Velha', content: null, discarded: true },
+        ],
+      },
+    ]
+    const out = toRequestMessages(msgs)
+    expect(out[1].text.trim()).not.toBe('')
+    expect(out[1].text).toContain('Trilha TRT')
+    expect(out[1].text).toContain('{"cards":2}')
+    expect(out[1].text).toContain('[proposta criada]')
+    expect(out[1].text).toContain('[proposta descartada]')
+  })
+
+  it('assistente sem texto e sem proposta também não vai vazio; e o total continua em 4000', () => {
+    const out = toRequestMessages([
+      { id: 'a', role: 'assistant', text: '', proposals: [] },
+      { id: 'b', role: 'assistant', text: 'x', proposals: [{ id: 'p', summary: 's', content: 'y'.repeat(6000) }] },
+    ])
+    expect(out[0].text.trim()).not.toBe('')
+    expect(out[1].text).toHaveLength(4000)
+  })
+
   it('clearAllHistories remove só assistente:*', () => {
     saveHistory('a', [user(1)])
     saveHistory('b', [user(2)])

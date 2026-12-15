@@ -94,10 +94,20 @@ export function clearAllHistories(): void {
   }
 }
 
+/** Texto do assistente como a IA o vê: a fala mais cada proposta (resumo, conteúdo e estado). Nunca vazio. */
+function assistantText(m: Extract<StoredMessage, { role: 'assistant' }>): string {
+  const parts = m.proposals.map((p) => {
+    const state = p.created ? ' [proposta criada]' : p.discarded ? ' [proposta descartada]' : ''
+    return `Proposta: ${p.summary} ${JSON.stringify(p.content) ?? 'null'}${state}`
+  })
+  const text = [m.text.trim(), ...parts].filter(Boolean).join('\n')
+  return text || '(sem texto)'
+}
+
 /** Mensagens que vão para a IA: só usuário/assistente, as últimas 20, cada uma com até 4000 caracteres (o começo). */
 export function toRequestMessages(msgs: StoredMessage[]): ChatMessage[] {
   return msgs
     .filter((m): m is Extract<StoredMessage, { role: 'user' | 'assistant' }> => m.role !== 'error')
-    .map((m) => ({ role: m.role, text: m.text.slice(0, MAX_CHARS) }))
+    .map((m) => ({ role: m.role, text: (m.role === 'assistant' ? assistantText(m) : m.text).slice(0, MAX_CHARS) }))
     .slice(-MAX_SENT)
 }

@@ -2,6 +2,9 @@ import type { Subject, Topic, Track } from '@/db/types'
 
 /** Acima disso a lista de tópicos fica de fora para não estourar o limite de contexto da IA. */
 const MAX_TOPICS = 400
+/** O servidor recusa contexto maior que isso (LIMITS.contextChars em api/_lib/assistant.ts). */
+export const MAX_CONTEXT_CHARS = 60_000
+const CUT_NOTE = '(lista cortada)'
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pt-BR')
 
@@ -27,5 +30,11 @@ export function buildContext(tracks: Track[], subjects: Subject[], topics: Topic
   })
 
   if (cut) blocks.push('(lista de tópicos cortada)')
-  return blocks.join('\n\n')
+  const full = blocks.join('\n\n')
+  if (full.length <= MAX_CONTEXT_CHARS) return full
+  // Ainda grande demais: corta numa quebra de linha e termina avisando.
+  const room = MAX_CONTEXT_CHARS - CUT_NOTE.length - 1
+  const head = full.slice(0, room)
+  const lastBreak = head.lastIndexOf('\n')
+  return `${lastBreak > 0 ? head.slice(0, lastBreak) : head}\n${CUT_NOTE}`
 }

@@ -1,6 +1,6 @@
 import type { AssistantReply, ChatMessage } from './types'
 
-export type AssistantErrorKind = 'offline' | 'unauthorized' | 'rate_limited' | 'failed'
+export type AssistantErrorKind = 'offline' | 'unauthorized' | 'rate_limited' | 'bad_request' | 'failed'
 
 export class AssistantError extends Error {
   kind: AssistantErrorKind
@@ -14,6 +14,8 @@ const TEXTS: Record<AssistantErrorKind, string> = {
   offline: 'O assistente precisa de internet.',
   unauthorized: 'Sua sessão expirou. Entre de novo para usar o assistente.',
   rate_limited: 'O assistente atingiu o limite de hoje. Tente mais tarde.',
+  // Pedido recusado pelo servidor (400): repetir não adianta.
+  bad_request: 'Não consegui falar com o assistente agora.',
   failed: 'Não consegui falar com o assistente agora.',
 }
 
@@ -50,6 +52,7 @@ export async function askAssistant(messages: ChatMessage[], context: string, dep
     throw new AssistantError('failed')
   }
   if (res.status === 401) throw new AssistantError('unauthorized')
+  if (res.status === 400) throw new AssistantError('bad_request')
   if (res.status === 429) throw new AssistantError('rate_limited')
   if (!res.ok) throw new AssistantError('failed')
   try {

@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { seedExampleData } from './seed'
 import { store, type TableName } from './store'
 import { BACKUP_TABLES } from './tables'
 import type { Flashcard, Topic } from './types'
 import {
+  applyProposedBlocks,
   blockMinutes,
   createBlock,
   overlapping,
@@ -193,6 +194,32 @@ describe('agenda', () => {
     expect(overlapping(blocks, { start: '09:00', end: '10:00' }).map((b) => b.id)).toEqual(['a'])
     expect(overlapping(blocks, { start: '09:30', end: '14:00' })).toEqual([])
     expect(overlapping(blocks, { start: '08:30', end: '09:00' }, 'a')).toEqual([])
+  })
+})
+
+describe('aplicar a semana gerada', () => {
+  it('cria todos os blocos propostos de uma vez e não mexe nos que já existiam', async () => {
+    put('blocks', { id: 'antigo', subjectId: 's1', date: '2026-12-14', start: '08:00', end: '09:00' })
+    const spy = vi.spyOn(store(), 'write')
+    const ids = applyProposedBlocks([
+      { subjectId: 's1', topicId: 't1', date: '2026-12-14', start: '19:00', end: '19:50' },
+      { subjectId: 's2', date: '2026-12-15', start: '20:00', end: '20:50' },
+    ])
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(ids).toHaveLength(2)
+    const all = await rows('blocks')
+    expect(all).toHaveLength(3)
+    expect(all.find((b) => b.id === 'antigo')).toEqual({ id: 'antigo', subjectId: 's1', date: '2026-12-14', start: '08:00', end: '09:00' })
+    expect(all.find((b) => b.id === ids[0])).toEqual({ id: ids[0], subjectId: 's1', topicId: 't1', date: '2026-12-14', start: '19:00', end: '19:50' })
+    expect(all.find((b) => b.id === ids[1])).toEqual({ id: ids[1], subjectId: 's2', date: '2026-12-15', start: '20:00', end: '20:50' })
+    spy.mockRestore()
+  })
+
+  it('lista vazia não grava nada', () => {
+    const spy = vi.spyOn(store(), 'write')
+    expect(applyProposedBlocks([])).toEqual([])
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
   })
 })
 

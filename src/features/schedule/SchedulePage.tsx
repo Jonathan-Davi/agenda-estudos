@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { addDays, addWeeks, format, isSameMonth, startOfWeek } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { ChevronLeft, ChevronRight, Play, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Play, Plus, Wand2 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { useBlocksBetween, useDeadlines, useSubjects, useTopicsByIds } from '@/db/hooks'
@@ -15,6 +15,8 @@ import { useTimerStore } from '@/stores/timerStore'
 import { DeadlineItem } from '@/features/deadlines/DeadlineItem'
 import { DeadlineFormDialog } from '@/features/deadlines/DeadlineFormDialog'
 import { BlockFormDialog } from './BlockFormDialog'
+import { GenerateWeekDialog } from './GenerateWeekDialog'
+import { hasAvailability, useAvailability } from './availability'
 
 /** Quantos dias à frente a lista de próximos prazos alcança. */
 const UPCOMING_DAYS = 30
@@ -39,6 +41,15 @@ export function SchedulePage() {
 
   const [blockDialog, setBlockDialog] = useState<{ open: boolean; block?: ScheduleBlock }>({ open: false })
   const [deadlineDialog, setDeadlineDialog] = useState<{ open: boolean; deadline?: Deadline }>({ open: false })
+  const [generating, setGenerating] = useState(false)
+  const availability = useAvailability()
+
+  /** Sem horários livres cadastrados, leva para Ajustes; com eles, abre a prévia da semana exibida. */
+  function generateWeek() {
+    if (!availability) return
+    if (!hasAvailability(availability)) navigate('/ajustes#horarios')
+    else setGenerating(true)
+  }
 
   const selectDay = (iso: string) => setParams(iso === todayISO ? {} : { dia: iso }, { replace: true })
   const dayBlocks = (blocks ?? []).filter((b) => b.date === selectedISO)
@@ -67,6 +78,15 @@ export function SchedulePage() {
         subtitle={`Semana de ${weekLabel}`}
         action={
           <div className="flex gap-2">
+            <button
+              aria-label="Gerar semana"
+              title="Gerar semana"
+              onClick={generateWeek}
+              disabled={!availability}
+              className="flex size-11 items-center justify-center rounded-xl border border-border bg-surface hover:bg-surface-3 disabled:opacity-40"
+            >
+              <Wand2 size={18} aria-hidden="true" />
+            </button>
             <button
               aria-label="Semana anterior"
               onClick={() => selectDay(toISODate(addWeeks(selected, -1)))}
@@ -225,6 +245,14 @@ export function SchedulePage() {
         date={selectedISO}
         onClose={() => setDeadlineDialog({ open: false })}
       />
+      {availability && (
+        <GenerateWeekDialog
+          open={generating}
+          onClose={() => setGenerating(false)}
+          weekStart={fromISO}
+          availability={availability}
+        />
+      )}
     </>
   )
 }

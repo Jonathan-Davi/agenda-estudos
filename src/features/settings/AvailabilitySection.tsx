@@ -33,10 +33,9 @@ export function AvailabilitySection() {
     if (saved) setDraft(saved)
   }, [saved])
 
-  if (!draft) return null
-
   function change(day: DayKey, ranges: TimeRange[]) {
-    const next = { ...draft!, [day]: ranges }
+    if (!draft) return
+    const next = { ...draft, [day]: ranges }
     setDraft(next)
     if (DAY_KEYS.every((k) => next[k].every(isValidRange))) saveAvailability(next)
   }
@@ -45,65 +44,75 @@ export function AvailabilitySection() {
     <section id="horarios" className="flex scroll-mt-4 flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
       <div className="flex flex-col gap-1">
         <h2 className="m-0 font-display text-lg font-semibold">Horários para estudar</h2>
-        <p className="m-0 text-sm text-muted">Os horários livres de cada dia. O gerador da semana usa só esses horários.</p>
+        <p className="m-0 text-sm text-muted">
+          Os horários livres de cada dia. O gerador da semana usa só esses horários.
+        </p>
       </div>
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {DAY_KEYS.map((day) => {
-          const ranges = draft[day]
-          return (
-            <li key={day} className="flex flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">{DAY_NAMES[day]}</span>
-                <button
-                  type="button"
-                  onClick={() => change(day, [...ranges, ranges.length ? nextRange(ranges) : NEW_RANGE])}
-                  className="inline-flex min-h-11 items-center gap-1 text-[13px] text-muted hover:text-text"
-                >
-                  <Plus size={14} aria-hidden="true" /> horário
-                </button>
-              </div>
-              {ranges.length === 0 && <span className="text-[13px] text-muted">Sem horário livre.</span>}
-              {ranges.map((r, i) => {
-                const update = (patch: Partial<TimeRange>) =>
-                  change(
-                    day,
-                    ranges.map((x, j) => (j === i ? { ...x, ...patch } : x)),
-                  )
-                return (
-                  <div key={i} className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <TextInput
-                        type="time"
-                        aria-label={`${DAY_NAMES[day]}: início`}
-                        value={r.start}
-                        onChange={(e) => update({ start: e.target.value })}
-                      />
-                      <span className="text-muted">até</span>
-                      <TextInput
-                        type="time"
-                        aria-label={`${DAY_NAMES[day]}: fim`}
-                        value={r.end}
-                        onChange={(e) => update({ end: e.target.value })}
-                      />
-                      <button
-                        type="button"
-                        aria-label={`Remover horário de ${DAY_NAMES[day]}`}
-                        onClick={() => change(day, ranges.filter((_, j) => j !== i))}
-                        className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface-3 hover:text-text"
-                      >
-                        <X size={16} aria-hidden="true" />
-                      </button>
+      {!draft && <p className="m-0 text-sm text-muted">Carregando…</p>}
+      {draft && (
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {DAY_KEYS.map((day) => {
+            const ranges = draft[day]
+            return (
+              <li key={day} className="flex flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">{DAY_NAMES[day]}</span>
+                  <button
+                    type="button"
+                    onClick={() => change(day, [...ranges, ranges.length ? nextRange(ranges) : NEW_RANGE])}
+                    className="inline-flex min-h-11 items-center gap-1 text-[13px] text-muted hover:text-text"
+                  >
+                    <Plus size={14} aria-hidden="true" /> horário
+                  </button>
+                </div>
+                {ranges.length === 0 && <span className="text-[13px] text-muted">Sem horário livre.</span>}
+                {ranges.map((r, i) => {
+                  const update = (patch: Partial<TimeRange>) =>
+                    change(
+                      day,
+                      ranges.map((x, j) => (j === i ? { ...x, ...patch } : x)),
+                    )
+                  return (
+                    <div key={i} className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <TextInput
+                          type="time"
+                          aria-label={`${DAY_NAMES[day]}: início`}
+                          value={r.start}
+                          onChange={(e) => update({ start: e.target.value })}
+                        />
+                        <span className="text-muted">até</span>
+                        <TextInput
+                          type="time"
+                          aria-label={`${DAY_NAMES[day]}: fim`}
+                          value={r.end}
+                          onChange={(e) => update({ end: e.target.value })}
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Remover horário de ${DAY_NAMES[day]}`}
+                          onClick={() =>
+                            change(
+                              day,
+                              ranges.filter((_, j) => j !== i),
+                            )
+                          }
+                          className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface-3 hover:text-text"
+                        >
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      </div>
+                      {!isValidRange(r) && (
+                        <span className="text-xs text-[#ff9aa8]">O fim precisa ser depois do início.</span>
+                      )}
                     </div>
-                    {!isValidRange(r) && (
-                      <span className="text-xs text-[#ff9aa8]">O fim precisa ser depois do início.</span>
-                    )}
-                  </div>
-                )
-              })}
-            </li>
-          )
-        })}
-      </ul>
+                  )
+                })}
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </section>
   )
 }

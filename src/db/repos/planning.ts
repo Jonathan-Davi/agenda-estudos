@@ -64,3 +64,14 @@ export function blockMinutes({ start, end }: { start: string; end: string }) {
 export function overlapping(blocks: ScheduleBlock[], slot: { start: string; end: string }, ignoreId?: string) {
   return blocks.filter((b) => b.id !== ignoreId && b.start < slot.end && slot.start < b.end)
 }
+
+/**
+ * Grava de uma vez os blocos aceitos na prévia do gerador da semana. Só cria blocos novos; os que já existem
+ * ficam como estão. Devolve os ids criados.
+ */
+export function applyProposedBlocks(blocks: BlockInput[]): string[] {
+  if (blocks.length === 0) return []
+  const created: ScheduleBlock[] = blocks.map((b) => ({ ...b, id: newId() }))
+  store().write(created.map((b) => ({ type: 'set' as const, table: 'blocks' as const, value: { ...b } })))
+  return created.map((b) => b.id)
+}

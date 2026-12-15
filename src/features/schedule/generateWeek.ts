@@ -100,7 +100,8 @@ export function generateWeek(input: GenerateInput): ProposedBlock[] {
         .sort((a, b) => (a.status === b.status ? a.order - b.order : a.status === 'doing' ? -1 : 1)),
     ]),
   )
-  const info = active.map((s) => {
+  type Info = { subject: Subject; goal: number; missing: number; urgency: number; pendingCount: number; given: number }
+  const info: Info[] = active.map((s) => {
     const planned = input.existing
       .filter((b) => b.subjectId === s.id && b.date >= input.weekStart && b.date <= weekEnd)
       .reduce((sum, b) => sum + toMin(b.end) - toMin(b.start), 0)
@@ -113,17 +114,20 @@ export function generateWeek(input: GenerateInput): ProposedBlock[] {
       given: 0,
     }
   })
-  const byName = (a: (typeof info)[number], b: (typeof info)[number]) =>
+  const byName = (a: Info, b: Info) =>
     a.subject.name.localeCompare(b.subject.name, 'pt-BR') || a.subject.id.localeCompare(b.subject.id)
 
   const out: ProposedBlock[] = []
   let previous: { date: string; subjectId: string } | null = null
   for (const slot of slotsOf(input)) {
-    const lastToday = previous?.date === slot.date ? previous.subjectId : null
-    const avoidRepeat = <T extends (typeof info)[number]>(list: T[]) =>
-      list.filter((c) => c.subject.id !== lastToday).length ? list.filter((c) => c.subject.id !== lastToday) : list
+    const lastToday: string | null = previous !== null && previous.date === slot.date ? previous.subjectId : null
+    // Evita a mesma matéria duas vezes seguidas no dia, se houver outra candidata.
+    const avoidRepeat = (list: Info[]): Info[] => {
+      const others = list.filter((c) => c.subject.id !== lastToday)
+      return others.length ? others : list
+    }
 
-    let pick: (typeof info)[number] | undefined
+    let pick: Info
     const withGoal = info.filter((c) => c.goal > 0 && c.missing > 0)
     if (withGoal.length) {
       pick = avoidRepeat(withGoal).sort(

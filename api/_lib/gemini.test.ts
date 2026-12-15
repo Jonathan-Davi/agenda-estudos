@@ -28,6 +28,8 @@ describe('callGemini', () => {
     expect((init!.headers as Record<string, string>)['x-goog-api-key']).toBe('KEY')
     expect(String(url)).not.toContain('KEY')
     expect(init!.signal).toBeDefined()
+    const sent = JSON.parse(String(init!.body))
+    expect(sent.generationConfig).toEqual({ thinkingConfig: { thinkingLevel: 'low' } })
     const body = JSON.parse(init!.body as string)
     expect(body.tools[0].functionDeclarations[0].name).toBe('propor_conteudo')
     expect(body.toolConfig.functionCallingConfig.mode).toBe('AUTO')

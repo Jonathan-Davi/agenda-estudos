@@ -79,8 +79,11 @@ export async function callGemini(input: GeminiInput, opts: GeminiOptions): Promi
       })),
       tools: [{ functionDeclarations: [proposeFunction] }],
       toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+      // Pensar pouco: com o padrão, respostas com proposta passavam de 30 s.
+      generationConfig: { thinkingConfig: { thinkingLevel: 'low' } },
     }),
-    signal: AbortSignal.timeout(30000),
+    // Abaixo dos 60 s que a função tem na Vercel (vercel.json).
+    signal: AbortSignal.timeout(55000),
   })
   if (res.status === 429) throw new RateLimitError()
   if (!res.ok) {

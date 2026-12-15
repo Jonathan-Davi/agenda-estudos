@@ -38,6 +38,13 @@ export function sanitizeAvailability(raw: unknown): Availability {
   return out
 }
 
+/** Mensagem para mostrar sob uma faixa da tela de Ajustes; `null` se a faixa está certa. */
+export function rangeError(r: TimeRange): string | null {
+  if (!TIME.test(r.start) || !TIME.test(r.end)) return 'Preencha o início e o fim.'
+  if (r.end <= r.start) return 'O fim precisa ser depois do início.'
+  return null
+}
+
 export function hasAvailability(a: Availability): boolean {
   return DAY_KEYS.some((k) => a[k].length > 0)
 }

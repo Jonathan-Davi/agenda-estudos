@@ -3,6 +3,7 @@ import { Plus, X } from 'lucide-react'
 import { TextInput } from '@/components/ui/Field'
 import {
   DAY_KEYS,
+  rangeError,
   saveAvailability,
   useAvailability,
   type Availability,
@@ -22,7 +23,6 @@ const DAY_NAMES: Record<DayKey, string> = {
 
 const NEW_RANGE: TimeRange = { start: '19:00', end: '21:00' }
 
-const isValidRange = (r: TimeRange) => /^\d{2}:\d{2}$/.test(r.start) && /^\d{2}:\d{2}$/.test(r.end) && r.start < r.end
 
 /** Horários livres de cada dia, usados pelo botão Gerar semana da Agenda. */
 export function AvailabilitySection() {
@@ -37,7 +37,8 @@ export function AvailabilitySection() {
     if (!draft) return
     const next = { ...draft, [day]: ranges }
     setEdited(next)
-    if (DAY_KEYS.every((k) => next[k].every(isValidRange))) saveAvailability(next)
+    // Salva sempre: faixas incompletas ficam só na tela (saveAvailability já as descarta), o resto não se perde.
+    saveAvailability(next)
   }
 
   return (
@@ -102,9 +103,7 @@ export function AvailabilitySection() {
                           <X size={16} aria-hidden="true" />
                         </button>
                       </div>
-                      {!isValidRange(r) && (
-                        <span className="text-xs text-[#ff9aa8]">O fim precisa ser depois do início.</span>
-                      )}
+                      {rangeError(r) && <span className="text-xs text-[#ff9aa8]">{rangeError(r)}</span>}
                     </div>
                   )
                 })}

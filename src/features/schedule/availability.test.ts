@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { store } from '@/db/store'
-import { EMPTY_AVAILABILITY, hasAvailability, sanitizeAvailability, saveAvailability } from './availability'
+import { EMPTY_AVAILABILITY, hasAvailability, rangeError, sanitizeAvailability, saveAvailability } from './availability'
 
 describe('horários livres', () => {
   it('sem valor salvo vira a semana vazia', () => {
@@ -37,5 +37,18 @@ describe('horários livres', () => {
     const raw = { ...EMPTY_AVAILABILITY, '0': [{ start: '20:00', end: '22:00' }, { start: '19:00', end: '20:00' }] }
     saveAvailability(raw)
     expect((await store().getSettings()).availability).toEqual(sanitizeAvailability(raw))
+  })
+
+  it('explica o que há de errado numa faixa', () => {
+    expect(rangeError({ start: '19:00', end: '22:00' })).toBeNull()
+    expect(rangeError({ start: '', end: '22:00' })).toBe('Preencha o início e o fim.')
+    expect(rangeError({ start: '22:00', end: '19:00' })).toBe('O fim precisa ser depois do início.')
+  })
+
+  it('faixa inválida num dia não impede salvar os outros dias', async () => {
+    saveAvailability({ ...EMPTY_AVAILABILITY, '0': [{ start: '', end: '22:00' }], '1': [{ start: '19:00', end: '21:00' }] })
+    const saved = (await store().getSettings()).availability!
+    expect(saved['0']).toEqual([])
+    expect(saved['1']).toEqual([{ start: '19:00', end: '21:00' }])
   })
 })

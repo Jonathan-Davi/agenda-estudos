@@ -74,6 +74,12 @@ describe('generateWeek', () => {
     expect(times(out)).toEqual(['2026-12-14 20:00-20:50'])
   })
 
+  it('pausa também quando o bloco existente só encosta no horário livre', () => {
+    const existing: ScheduleBlock[] = [{ id: 'x', subjectId: 'A', date: WEEK, start: '18:00', end: '19:00' }]
+    const out = generateWeek(input({ availability: avail('0', r('19:00', '20:00')), existing }))
+    expect(times(out)).toEqual(['2026-12-14 19:10-20:00'])
+  })
+
   it('tópicos já planejados na semana ficam para depois dos outros', () => {
     const existing: ScheduleBlock[] = [
       { id: 'x', subjectId: 'A', topicId: 't1', date: '2026-12-16', start: '10:00', end: '10:30' },

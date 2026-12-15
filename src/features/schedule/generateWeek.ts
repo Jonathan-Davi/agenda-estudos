@@ -47,7 +47,7 @@ function slotsOf({ weekStart, now, availability, existing }: GenerateInput): Slo
       // Cada bloco que já está na Agenda ganha 10 min de pausa antes e depois.
       for (const b of busy) {
         free = free.flatMap((f) =>
-          b.end <= f.start || b.start >= f.end
+          b.end + BREAK <= f.start || b.start - BREAK >= f.end
             ? [f]
             : [
                 { start: f.start, end: b.start - BREAK },

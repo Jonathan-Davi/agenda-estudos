@@ -1,6 +1,6 @@
-import { handleAssistant } from './_lib/assistant'
-import { callGemini } from './_lib/gemini'
-import { verifyIdToken } from './_lib/verifyToken'
+import { handleAssistant } from './_lib/assistant.js'
+import { callGemini } from './_lib/gemini.js'
+import { verifyIdToken } from './_lib/verifyToken.js'
 
 const json = (body: unknown, status: number) => Response.json(body, { status })
 

@@ -1,6 +1,6 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { verifyIdToken } from './verifyToken'
+import { verifyIdToken } from './verifyToken.js'
 
 const PROJECT = 'meu-projeto'
 let privateKey: CryptoKey

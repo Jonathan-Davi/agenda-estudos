@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { handleAssistant, RateLimitError, type AssistantReply } from './assistant'
+import { handleAssistant, RateLimitError, type AssistantReply } from './assistant.js'
 
 const reply: AssistantReply = { text: 'oi', proposals: [] }
 

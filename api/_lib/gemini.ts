@@ -1,4 +1,4 @@
-import { RateLimitError, type AssistantReply, type AssistantRequest } from './assistant'
+import { RateLimitError, type AssistantReply, type AssistantRequest } from './assistant.js'
 
 export type GeminiInput = AssistantRequest
 export type GeminiOptions = { apiKey: string; model: string; fetch: typeof fetch }

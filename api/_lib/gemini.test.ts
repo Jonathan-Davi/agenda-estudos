@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { RateLimitError } from './assistant'
-import { callGemini } from './gemini'
+import { RateLimitError } from './assistant.js'
+import { callGemini } from './gemini.js'
 
 const input = {
   messages: [

@@ -3,6 +3,7 @@ import { waitForPendingWrites } from 'firebase/firestore'
 import { auth, flagCacheClear, getDb, resetDb } from '@/lib/firebase'
 import { setStore } from '@/db/store'
 import { useTimerStore } from '@/stores/timerStore'
+import { clearAllHistories } from '@/features/assistant/history'
 
 const PENDING_WRITES_TIMEOUT_MS = 5000
 
@@ -27,6 +28,7 @@ export async function forceSignOut(): Promise<void> {
   await signOut(auth)
   try {
     useTimerStore.getState().clearForSignOut()
+    clearAllHistories()
     setStore(null)
     await resetDb()
   } catch (e) {

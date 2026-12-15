@@ -124,66 +124,72 @@ function Preview({ onClose, weekStart, availability }: Omit<Props, 'open'>) {
       </ul>
 
       <div className="-mx-1 flex max-h-[45dvh] flex-col gap-4 overflow-y-auto px-1">
-        {days.map((date) => (
-          <section key={date} className="flex flex-col gap-1.5">
-            <h3 className="m-0 text-sm font-semibold first-letter:uppercase">
-              {format(parseISODate(date), "EEEE, d 'de' MMMM", {
-                locale: ptBR,
-              })}
-            </h3>
-            {blocks.map((b, i) => {
-              if (b.date !== date) return null
-              const subject = subjectById.get(b.subjectId)
-              const topic = b.topicId ? topicById.get(b.topicId) : undefined
-              return (
-                <div
-                  key={`${b.date}-${b.start}`}
-                  className="flex items-center gap-2 rounded-xl border border-border p-2"
-                >
-                  <span className="w-[86px] shrink-0 text-[13px] text-text-2 tabular-nums">
-                    {b.start}–{b.end}
-                  </span>
-                  <span className="size-2 shrink-0 rounded-full" style={{ background: subject?.color ?? '#9AA0AA' }} />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <Select
-                      aria-label={`Matéria das ${b.start}`}
-                      value={b.subjectId}
-                      onChange={(e) =>
-                        change(
-                          blocks.map((x, j) =>
-                            j === i
-                              ? {
-                                  ...x,
-                                  subjectId: e.target.value,
-                                  topicId: undefined,
-                                }
-                              : x,
-                          ),
-                        )
-                      }
-                      className="h-9 text-sm"
-                    >
-                      {subjects.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </Select>
-                    {topic && <span className="truncate px-1 pt-1 text-xs text-muted">{topic.title}</span>}
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={`Tirar o bloco das ${b.start}`}
-                    onClick={() => change(blocks.filter((_, j) => j !== i))}
-                    className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface-3 hover:text-text"
+        {days.map((date) => {
+          const dayName = format(parseISODate(date), 'EEEE', { locale: ptBR })
+          return (
+            <section key={date} className="flex flex-col gap-1.5">
+              <h3 className="m-0 text-sm font-semibold first-letter:uppercase">
+                {format(parseISODate(date), "EEEE, d 'de' MMMM", {
+                  locale: ptBR,
+                })}
+              </h3>
+              {blocks.map((b, i) => {
+                if (b.date !== date) return null
+                const subject = subjectById.get(b.subjectId)
+                const topic = b.topicId ? topicById.get(b.topicId) : undefined
+                return (
+                  <div
+                    key={`${b.date}-${b.start}`}
+                    className="flex items-center gap-2 rounded-xl border border-border p-2"
                   >
-                    <X size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              )
-            })}
-          </section>
-        ))}
+                    <span className="w-[86px] shrink-0 text-[13px] text-text-2 tabular-nums">
+                      {b.start}–{b.end}
+                    </span>
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ background: subject?.color ?? '#9AA0AA' }}
+                    />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <Select
+                        aria-label={`Matéria de ${dayName} às ${b.start}`}
+                        value={b.subjectId}
+                        onChange={(e) =>
+                          change(
+                            blocks.map((x, j) =>
+                              j === i
+                                ? {
+                                    ...x,
+                                    subjectId: e.target.value,
+                                    topicId: undefined,
+                                  }
+                                : x,
+                            ),
+                          )
+                        }
+                        className="h-9 text-sm"
+                      >
+                        {subjects.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </Select>
+                      {topic && <span className="truncate px-1 pt-1 text-xs text-muted">{topic.title}</span>}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Tirar o bloco de ${dayName} às ${b.start}`}
+                      onClick={() => change(blocks.filter((_, j) => j !== i))}
+                      className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface-3 hover:text-text"
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                )
+              })}
+            </section>
+          )
+        })}
       </div>
 
       <p className="m-0 text-xs text-muted">Os blocos que já estão na Agenda continuam como estão.</p>

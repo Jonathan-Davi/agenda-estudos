@@ -44,13 +44,14 @@ function slotsOf({ weekStart, now, availability, existing }: GenerateInput): Slo
     for (const range of availability[key]) {
       let free = [{ start: toMin(range.start), end: toMin(range.end) }]
       if (date === today) free = free.map((f) => ({ start: Math.max(f.start, firstToday), end: f.end }))
+      // Cada bloco que já está na Agenda ganha 10 min de pausa antes e depois.
       for (const b of busy) {
         free = free.flatMap((f) =>
           b.end <= f.start || b.start >= f.end
             ? [f]
             : [
-                { start: f.start, end: b.start },
-                { start: b.end, end: f.end },
+                { start: f.start, end: b.start - BREAK },
+                { start: b.end + BREAK, end: f.end },
               ],
         )
       }
@@ -92,12 +93,20 @@ function urgencyOf(subject: Subject, input: GenerateInput): number {
 export function generateWeek(input: GenerateInput): ProposedBlock[] {
   const weekEnd = toISODate(addDays(parseISODate(input.weekStart), 6))
   const active = input.subjects.filter((s) => !s.archived)
+  // Tópicos já planejados nesta semana ficam para o fim da fila, para gerar de novo não repetir o mesmo tópico.
+  const plannedTopics = new Set(
+    input.existing.filter((b) => b.topicId && b.date >= input.weekStart && b.date <= weekEnd).map((b) => b.topicId),
+  )
   const pending = new Map(
     active.map((s) => [
       s.id,
       input.topics
         .filter((t) => t.subjectId === s.id && t.status !== 'done')
-        .sort((a, b) => (a.status === b.status ? a.order - b.order : a.status === 'doing' ? -1 : 1)),
+        .sort(
+          (a, b) =>
+            Number(plannedTopics.has(a.id)) - Number(plannedTopics.has(b.id)) ||
+            (a.status === b.status ? a.order - b.order : a.status === 'doing' ? -1 : 1),
+        ),
     ]),
   )
   type Info = { subject: Subject; goal: number; missing: number; urgency: number; pendingCount: number; given: number }

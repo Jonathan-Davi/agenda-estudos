@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { TextInput } from '@/components/ui/Field'
 import {
@@ -27,16 +27,16 @@ const isValidRange = (r: TimeRange) => /^\d{2}:\d{2}$/.test(r.start) && /^\d{2}:
 /** Horários livres de cada dia, usados pelo botão Gerar semana da Agenda. */
 export function AvailabilitySection() {
   const saved = useAvailability()
-  // Rascunho local: enquanto uma faixa está incompleta (fim antes do início), não grava nada.
-  const [draft, setDraft] = useState<Availability | undefined>(saved)
-  useEffect(() => {
-    if (saved) setDraft(saved)
-  }, [saved])
+  // O que está salvo só preenche a tela ao abrir. Depois disso vale o rascunho local: se cada aviso de "salvo"
+  // trocasse a tela, um aviso atrasado desfaria a mudança seguinte. Faixa incompleta (fim antes do início)
+  // fica só no rascunho até ser corrigida.
+  const [edited, setEdited] = useState<Availability>()
+  const draft = edited ?? saved
 
   function change(day: DayKey, ranges: TimeRange[]) {
     if (!draft) return
     const next = { ...draft, [day]: ranges }
-    setDraft(next)
+    setEdited(next)
     if (DAY_KEYS.every((k) => next[k].every(isValidRange))) saveAvailability(next)
   }
 

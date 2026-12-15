@@ -62,7 +62,31 @@ describe('generateWeek', () => {
   it('não sobrepõe bloco feito à mão', () => {
     const existing: ScheduleBlock[] = [{ id: 'x', subjectId: 'A', date: WEEK, start: '20:00', end: '21:00' }]
     const out = generateWeek(input({ availability: avail('0', r('19:00', '22:00')), existing }))
-    expect(times(out)).toEqual(['2026-12-14 19:00-19:50', '2026-12-14 21:00-21:50'])
+    expect(times(out)).toEqual(['2026-12-14 19:00-19:50', '2026-12-14 21:10-22:00'])
+  })
+
+  it('deixa 10 min de pausa antes e depois de blocos que já estão na Agenda', () => {
+    const existing: ScheduleBlock[] = [
+      { id: 'x', subjectId: 'A', date: WEEK, start: '19:00', end: '19:50' },
+      { id: 'y', subjectId: 'A', date: WEEK, start: '21:00', end: '21:50' },
+    ]
+    const out = generateWeek(input({ availability: avail('0', r('19:00', '22:00')), existing }))
+    expect(times(out)).toEqual(['2026-12-14 20:00-20:50'])
+  })
+
+  it('tópicos já planejados na semana ficam para depois dos outros', () => {
+    const existing: ScheduleBlock[] = [
+      { id: 'x', subjectId: 'A', topicId: 't1', date: '2026-12-16', start: '10:00', end: '10:30' },
+    ]
+    const out = generateWeek(
+      input({
+        subjects: [subject('A', 130)],
+        existing,
+        topics: [topic('t1', 'A', 1), topic('t2', 'A', 2)],
+        availability: avail('0', r('08:30', '18:00')),
+      }),
+    )
+    expect(out.map((b) => b.topicId)).toEqual(['t2', 't1'])
   })
 
   it('ignora dias passados e, hoje, começa na próxima meia hora', () => {

@@ -38,6 +38,66 @@ describe('histórico do assistente', () => {
     expect(back[49].id).toBe('u59')
   })
 
+  it('formato errado no histórico: só as mensagens bem formadas voltam, sem mudança', () => {
+    const save = (v: unknown) => data.set('assistente:a', JSON.stringify(v))
+    save([null])
+    expect(loadHistory('a')).toEqual([])
+    save([{}])
+    expect(loadHistory('a')).toEqual([])
+    save([{ id: 'r', role: 'assistant', text: 'oi' }])
+    expect(loadHistory('a')).toEqual([{ id: 'r', role: 'assistant', text: 'oi', proposals: [] }])
+
+    const valid: StoredMessage[] = [
+      { id: 'u1', role: 'user', text: 'oi' },
+      {
+        id: 'r1',
+        role: 'assistant',
+        text: '',
+        proposals: [
+          { id: 'p1', summary: 'S', content: { tracks: [] } },
+          { id: 'p2', summary: '', content: null, created: { at: 'x', subjectIds: ['s1'], newTopics: 1, newCards: 0 } },
+          { id: 'p3', summary: '', content: 1, discarded: true },
+        ],
+      },
+      { id: 'e1', role: 'error', text: 'falhou', retry: true },
+    ]
+    save([
+      valid[0],
+      'texto',
+      { id: 'x', role: 'sistema', text: 'a' },
+      { id: 1, role: 'user', text: 'a' },
+      { id: 'y', role: 'user' },
+      valid[1],
+      { id: 'z', role: 'assistant', text: 'a', proposals: 'nada' },
+      valid[2],
+      { id: 'w', role: 'error', text: 'a', retry: 'sim' },
+    ])
+    expect(loadHistory('a')).toEqual([valid[0], valid[1], { id: 'z', role: 'assistant', text: 'a', proposals: [] }, valid[2]])
+  })
+
+  it('propostas malformadas saem; as boas ficam', () => {
+    const good = { id: 'p1', summary: 'S', content: {} }
+    data.set(
+      'assistente:a',
+      JSON.stringify([
+        {
+          id: 'r',
+          role: 'assistant',
+          text: 't',
+          proposals: [
+            null,
+            { summary: 'sem id', content: {} },
+            { id: 'p2', summary: 3, content: {} },
+            { id: 'p3', summary: '', content: {}, created: { subjectIds: 'x', newTopics: 1, newCards: 1 } },
+            { id: 'p4', summary: '', content: {}, created: { at: 'x', subjectIds: [1], newTopics: 1, newCards: 1 } },
+            good,
+          ],
+        },
+      ]),
+    )
+    expect(loadHistory('a')).toEqual([{ id: 'r', role: 'assistant', text: 't', proposals: [good] }])
+  })
+
   it('toRequestMessages ignora erros e corta em 20', () => {
     const msgs: StoredMessage[] = [
       ...Array.from({ length: 25 }, (_, i) => user(i)),

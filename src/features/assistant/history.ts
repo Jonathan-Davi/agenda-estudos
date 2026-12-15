@@ -20,11 +20,52 @@ const MAX_SENT = 20
 /** O servidor recusa mensagem maior que isso (LIMITS.messageChars em api/_lib/assistant.ts). */
 const MAX_CHARS = 4000
 
-/** Lê a conversa do aparelho; JSON inválido ou indisponível começa uma conversa nova. */
+type Json = Record<string, unknown>
+const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isStr = (v: unknown): v is string => typeof v === 'string'
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+function readCreated(v: unknown): StoredProposal['created'] | null {
+  if (!isObj(v)) return null
+  const { at, subjectIds, newTopics, newCards } = v
+  if (!isStr(at) || !Array.isArray(subjectIds) || !subjectIds.every(isStr) || !isNum(newTopics) || !isNum(newCards)) return null
+  return { at, subjectIds, newTopics, newCards }
+}
+
+function readProposal(v: unknown): StoredProposal | null {
+  if (!isObj(v) || !isStr(v.id) || !isStr(v.summary)) return null
+  const p: StoredProposal = { id: v.id, summary: v.summary, content: v.content }
+  if (v.created !== undefined) {
+    // "Criado" ilegível: descarta a proposta em vez de oferecer Criar de novo.
+    const created = readCreated(v.created)
+    if (!created) return null
+    p.created = created
+  }
+  if (v.discarded === true) p.discarded = true
+  return p
+}
+
+/** Uma mensagem do histórico, só se tiver o formato que a tela lê; senão `null`. */
+function readMessage(v: unknown): StoredMessage | null {
+  if (!isObj(v) || !isStr(v.id) || !isStr(v.text)) return null
+  const { id, text } = v
+  if (v.role === 'user') return { id, role: 'user', text }
+  if (v.role === 'assistant') {
+    const proposals = Array.isArray(v.proposals) ? v.proposals.flatMap((p) => readProposal(p) ?? []) : []
+    return { id, role: 'assistant', text, proposals }
+  }
+  if (v.role === 'error') {
+    if (v.retry !== undefined && typeof v.retry !== 'boolean') return null
+    return v.retry === undefined ? { id, role: 'error', text } : { id, role: 'error', text, retry: v.retry }
+  }
+  return null
+}
+
+/** Lê a conversa do aparelho; JSON inválido ou indisponível começa uma conversa nova; mensagens com formato errado saem. */
 export function loadHistory(uid: string): StoredMessage[] {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(PREFIX + uid) ?? '[]')
-    return Array.isArray(parsed) ? (parsed as StoredMessage[]) : []
+    return Array.isArray(parsed) ? parsed.flatMap((m) => readMessage(m) ?? []) : []
   } catch {
     return []
   }

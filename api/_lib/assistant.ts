@@ -63,6 +63,9 @@ export async function handleAssistant(req: Request, deps: AssistantDeps): Promis
     return json(await deps.callGemini(input), 200)
   } catch (e) {
     if (e instanceof RateLimitError) return json({ error: 'rate_limited' }, 429)
-    return json({ error: 'ai_failed' }, 502)
+    // Só o nome e a mensagem do erro: nunca o token nem a chave.
+    const detail = e instanceof Error ? `${e.name === 'Error' ? '' : `${e.name}: `}${e.message}` : String(e)
+    console.error('[assistente]', detail)
+    return json({ error: 'ai_failed', detail: detail.slice(0, 200) }, 502)
   }
 }

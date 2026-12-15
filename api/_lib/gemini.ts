@@ -83,7 +83,12 @@ export async function callGemini(input: GeminiInput, opts: GeminiOptions): Promi
     signal: AbortSignal.timeout(30000),
   })
   if (res.status === 429) throw new RateLimitError()
-  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`)
+  if (!res.ok) {
+    // A mensagem de erro do Google ajuda a achar a causa no log; ela não traz a chave.
+    const body = (await res.json().catch(() => null)) as { error?: { message?: unknown } } | null
+    const message = typeof body?.error?.message === 'string' ? body.error.message : ''
+    throw new Error(`Gemini HTTP ${res.status}${message ? `: ${message}` : ''}`)
+  }
 
   const data = (await res.json()) as GeminiResponse
   const parts = data.candidates?.[0]?.content?.parts ?? []

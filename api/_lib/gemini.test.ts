@@ -76,6 +76,13 @@ describe('callGemini', () => {
     await expect(p).rejects.not.toBeInstanceOf(RateLimitError)
   })
 
+  it('erro HTTP leva o status e a mensagem do Google, nunca a chave', async () => {
+    const f = fakeFetch(404, { error: { message: 'models/modelo-x is not found' } })
+    const p = callGemini(input, opts(f))
+    await expect(p).rejects.toThrow('Gemini HTTP 404: models/modelo-x is not found')
+    await expect(p).rejects.not.toThrow(/KEY/)
+  })
+
   it('sem candidatos → "Não consegui responder agora."', async () => {
     const r = await callGemini(input, opts(fakeFetch(200, { candidates: [] })))
     expect(r).toEqual({ text: 'Não consegui responder agora.', proposals: [] })

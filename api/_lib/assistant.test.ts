@@ -95,7 +95,17 @@ describe('handleAssistant', () => {
     const d = deps({ callGemini: vi.fn(async () => { throw new Error('x') }) })
     const res = await handleAssistant(req(ok), d)
     expect(res.status).toBe(502)
-    expect(await res.json()).toEqual({ error: 'ai_failed' })
+    expect(await res.json()).toEqual({ error: 'ai_failed', detail: 'x' })
+  })
+
+  it('erro da IA fica no log do servidor, com detalhe curto', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const d = deps({ callGemini: vi.fn(async () => { throw new Error('Gemini HTTP 400: ' + 'a'.repeat(500)) }) })
+    const res = await handleAssistant(req(ok), d)
+    const body = (await res.json()) as { detail: string }
+    expect(body.detail.length).toBeLessThanOrEqual(200)
+    expect(log).toHaveBeenCalledWith('[assistente]', expect.stringContaining('Gemini HTTP 400'))
+    log.mockRestore()
   })
 
   it('sucesso → 200 com a resposta', async () => {

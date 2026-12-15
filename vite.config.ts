@@ -42,6 +42,8 @@ export default defineConfig({
         globIgnores: ['**/*{cyrillic,greek,vietnamese}*.woff2'],
         // Abre o app ao tocar numa notificação (lembretes e timer).
         importScripts: ['sw-notifications.js'],
+        // A função da Vercel nunca pode virar a página do app.
+        navigateFallbackDenylist: [/^\/api\//],
       },
       devOptions: { enabled: true },
     }),

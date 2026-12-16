@@ -10,6 +10,7 @@ import { useQuestionLogs, useQuestions, useSubject, useSubjectSessions, useTopic
 import { formatMinutes, percent } from '@/lib/format'
 import type { StudySession } from '@/db/types'
 import { QuestionsPanel } from '@/features/questions/QuestionsPanel'
+import { BatteryDialog } from '@/features/questions/BatteryDialog'
 import { QuestionLogDialog } from '@/features/questions/QuestionLogDialog'
 import { FlashcardsPanel } from '@/features/flashcards/FlashcardsPanel'
 import { SubjectFormDialog } from './SubjectFormDialog'
@@ -33,7 +34,7 @@ export function SubjectDetailPage() {
   const [tab, setTab] = useState<Tab>(aba === 'cartoes' ? 'cards' : aba === 'questoes' ? 'questions' : 'topics')
   const [editing, setEditing] = useState(false)
   const [loggingQuestions, setLoggingQuestions] = useState(false)
-  // Bateria de questões; o diálogo é renderizado na próxima tarefa (ver marcador abaixo).
+  // Diálogo de montar a bateria de questões.
   const [solving, setSolving] = useState(false)
 
   if (subject === undefined) return <PageLoading />
@@ -131,8 +132,7 @@ export function SubjectDetailPage() {
         onClose={() => setEditing(false)}
         onDeleted={() => navigate('/materias', { replace: true })}
       />
-      {/* TODO(próxima tarefa): renderizar o diálogo da bateria quando `solving` for true. */}
-      {solving && null}
+      <BatteryDialog open={solving} subjectId={subject.id} topics={topics ?? []} questions={bank ?? []} onClose={() => setSolving(false)} />
       <QuestionLogDialog open={loggingQuestions} subjectId={subject.id} onClose={() => setLoggingQuestions(false)} />
     </>
   )

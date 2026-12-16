@@ -122,6 +122,7 @@ describe('exclusão em cascata', () => {
       put('blocks', { id: `bl-${s}`, subjectId: s, date: '2026-12-20', start: '08:00', end: '09:00' })
       put('sessions', { id: `se-${s}`, subjectId: s, startedAt: new Date().toISOString(), durationMinutes: 25, type: 'pomodoro' })
       put('questionLogs', { id: `ql-${s}`, subjectId: s, date: '2026-12-11', total: 10, correct: 7 })
+      put('questions', { id: `qu-${s}`, subjectId: s, kind: 'open', difficulty: 'easy', statement: 'Q', answer: 'A', createdAt: 'x' })
     }
 
     await deleteSubject(subjectId)
@@ -136,6 +137,7 @@ describe('exclusão em cascata', () => {
       questionLogs: 1,
       reviews: 1,
       flashcards: 0,
+      questions: 1,
     })
     expect((await rows('subjects'))[0].id).toBe(other)
   })

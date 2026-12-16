@@ -1,6 +1,6 @@
 import { newId } from '../ids'
 import { REMOVE, store, type WriteOp } from '../store'
-import type { Flashcard, Topic, TopicStatus } from '../types'
+import type { Flashcard, Question, Topic, TopicStatus } from '../types'
 import { clearPendingReviews, scheduleReviews } from './reviews'
 import { listIn, serialized } from './util'
 
@@ -67,15 +67,17 @@ export function cycleTopicStatus(id: string) {
   })
 }
 
-/** Apaga o tópico e as revisões dele. Os cartões continuam na matéria, sem tópico. */
+/** Apaga o tópico e as revisões dele. Os cartões e as questões continuam na matéria, sem tópico. */
 export async function deleteTopic(id: string) {
-  const [reviews, cards] = await Promise.all([
+  const [reviews, cards, questions] = await Promise.all([
     listIn<{ id: string }>('reviews', 'topicId', [id]),
     store().list<Flashcard>('flashcards', [['topicId', '==', id]]),
+    store().list<Question>('questions', [['topicId', '==', id]]),
   ])
   store().write([
     ...reviews.map((r): WriteOp => ({ type: 'delete', table: 'reviews', id: r.id })),
     ...cards.map((c): WriteOp => ({ type: 'update', table: 'flashcards', id: c.id, changes: { topicId: REMOVE } })),
+    ...questions.map((q): WriteOp => ({ type: 'update', table: 'questions', id: q.id, changes: { topicId: REMOVE } })),
     { type: 'delete', table: 'topics', id },
   ])
 }

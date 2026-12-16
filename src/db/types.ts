@@ -97,3 +97,27 @@ export interface Flashcard {
   lapses: number
   lastReviewedAt?: string
 }
+
+export type QuestionKind = 'choice' | 'open'
+export type Difficulty = 'easy' | 'medium' | 'hard'
+
+/** Questão do banco da matéria: múltipla escolha (alternativas + certa) ou aberta (resposta de referência). */
+export interface Question {
+  id: string
+  subjectId: string
+  topicId?: string
+  kind: QuestionKind
+  difficulty: Difficulty
+  statement: string
+  /** Só em múltipla escolha: de 2 a 5 alternativas. */
+  options?: string[]
+  /** Só em múltipla escolha: posição da alternativa certa. */
+  correctIndex?: number
+  /** Só em aberta: resposta de referência. */
+  answer?: string
+  explanation?: string
+  createdAt: string
+  /** Resultado da última vez que foi resolvida. */
+  lastResult?: 'correct' | 'wrong'
+  lastAnsweredAt?: string
+}

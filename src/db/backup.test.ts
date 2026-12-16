@@ -21,6 +21,20 @@ describe('backup', () => {
     expect(backupCounts(after).topics).toBe(24)
   })
 
+  it('o backup inclui questões e um backup antigo, sem a chave, restaura com 0', async () => {
+    store().write([
+      { type: 'set', table: 'questions', value: { id: 'q1', subjectId: 's', kind: 'open', difficulty: 'easy', statement: 'Q', answer: 'A', createdAt: 'x' } },
+    ])
+    const b = await exportBackup()
+    expect(b.tables.questions).toHaveLength(1)
+    expect(backupCounts(b).questions).toBe(1)
+
+    const old = parseBackup('{"app":"agenda-estudos","version":1,"exportedAt":"x","tables":{"tracks":[]}}')
+    expect(old.tables.questions).toEqual([])
+    await restoreBackup(old)
+    expect(await store().list('questions')).toHaveLength(0)
+  })
+
   it('recusa arquivos que não são backup', () => {
     expect(() => parseBackup('isto não é json')).toThrow('JSON válido')
     expect(() => parseBackup('{"foo":1}')).toThrow('não é um backup')

@@ -25,7 +25,7 @@ export async function deleteSubject(id: string) {
   store().write(await deleteSubjectsCascade([id]))
 }
 
-const BY_SUBJECT = ['topics', 'deadlines', 'blocks', 'sessions', 'questionLogs', 'flashcards'] as const
+const BY_SUBJECT = ['topics', 'deadlines', 'blocks', 'sessions', 'questionLogs', 'flashcards', 'questions'] as const
 
 /** Monta as operações de apagar as matérias e tudo delas (lendo do cache); quem chama grava num só `write`. */
 export async function deleteSubjectsCascade(subjectIds: string[]): Promise<WriteOp[]> {

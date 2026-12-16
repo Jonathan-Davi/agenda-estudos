@@ -13,6 +13,9 @@ import type {
   Track,
 } from '../types'
 
+/** Tabelas que o banco antigo (Dexie) conhecia; `questions` veio depois e nunca esteve nele. */
+export const LEGACY_TABLES = BACKUP_TABLES.filter((t) => t !== 'questions')
+
 /** Banco antigo, de antes do login. Só é lido para migrar os dados para a conta. */
 export const LEGACY_DB_NAME = 'agenda-estudos'
 
@@ -49,14 +52,14 @@ export async function readLegacyBackup(): Promise<Backup | null> {
   // Abrir o Dexie criaria o banco; checa antes para aparelhos novos não ganharem um banco vazio.
   if (!(await Dexie.exists(LEGACY_DB_NAME))) return null
   const entries = await Promise.all(
-    BACKUP_TABLES.map(async (name) => [name, (await legacyDb.table(name).toArray()) as Record<string, unknown>[]] as const),
+    LEGACY_TABLES.map(async (name) => [name, (await legacyDb.table(name).toArray()) as Record<string, unknown>[]] as const),
   )
   if (entries.every(([, rows]) => rows.length === 0)) return null
   return {
     app: 'agenda-estudos',
     version: 1,
     exportedAt: new Date().toISOString(),
-    tables: Object.fromEntries(entries) as Backup['tables'],
+    tables: { ...Object.fromEntries(entries), questions: [] } as unknown as Backup['tables'],
   }
 }
 

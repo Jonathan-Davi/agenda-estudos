@@ -190,6 +190,7 @@ const TABLE_LABELS: Record<keyof ReturnType<typeof backupCounts>, [string, strin
   questionLogs: ['registro de questões', 'registros de questões'],
   reviews: ['revisão', 'revisões'],
   flashcards: ['flashcard', 'flashcards'],
+  questions: ['questão', 'questões'],
 }
 
 /** "1 trilha, 3 matérias, …" só com as tabelas que têm algo. */

@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { dueFlashcards, dueReviews, nextReviews, sortBlocks, topicCounts } from './derive'
 import type { Filter } from './store'
 import { BACKUP_TABLES } from './tables'
-import type { Deadline, Flashcard, QuestionLog, Review, ScheduleBlock, StudySession, Subject, Topic, Track } from './types'
+import type { Deadline, Flashcard, Question, QuestionLog, Review, ScheduleBlock, StudySession, Subject, Topic, Track } from './types'
 import { useWatch } from './useWatch'
 
 /**
@@ -104,6 +104,12 @@ export const useSessions = (fromISO: string, toISO: string) =>
 
 export const useQuestionLogs = (subjectId: string | undefined) =>
   useWatch<QuestionLog>('questionLogs', subjectId ? [['subjectId', '==', subjectId]] : null, [subjectId])
+
+/** Questões da matéria, da mais antiga para a mais nova. */
+export const useQuestions = (subjectId: string | undefined) => {
+  const rows = useWatch<Question>('questions', subjectId ? [['subjectId', '==', subjectId]] : null, [subjectId])
+  return useMemo(() => rows && [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [rows])
+}
 
 /** Quantidade de registros em cada tabela. */
 export const useTableCounts = () => {

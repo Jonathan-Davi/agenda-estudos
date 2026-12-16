@@ -9,4 +9,5 @@ export const BACKUP_TABLES = [
   'questionLogs',
   'reviews',
   'flashcards',
+  'questions',
 ] as const

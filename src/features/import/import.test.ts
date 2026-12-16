@@ -201,4 +201,17 @@ describe('questões no arquivo', () => {
     expect(second.skipped).toBeGreaterThanOrEqual(2)
     expect(await store().list('questions')).toHaveLength(2)
   })
+
+  it('questões importadas guardam a ordem do arquivo', async () => {
+    const enunciados = ['Primeira?', 'Segunda?', 'Terceira?', 'Quarta?']
+    const file = JSON.stringify({
+      trilhas: [{ nome: 'T', tipo: 'concurso', materias: [{ nome: 'M', questoes: enunciados.map((enunciado) => ({ tipo: 'aberta', dificuldade: 'facil', enunciado, resposta: 'x' })) }] }],
+    })
+    await importContent(parseContentFile('q.json', file))
+    const rows = await store().list<Question>('questions')
+    // Sem empate: o banco ordena por createdAt e, num empate, a ordem do Firestore é aleatória.
+    expect(new Set(rows.map((q) => q.createdAt)).size).toBe(enunciados.length)
+    const ordered = [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((q) => q.statement)
+    expect(ordered).toEqual(enunciados)
+  })
 })

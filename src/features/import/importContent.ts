@@ -113,7 +113,9 @@ export async function importContent(content: ParsedContent, { dryRun = false } =
         }
         const { topic, ...rest } = q
         const topicId = topic ? topics.find((x) => normalize(x.title) === normalize(topic))?.id : undefined
-        const question: Question = { ...rest, id: newId(), subjectId: subject.id, topicId, createdAt: now.toISOString() }
+        // Um milissegundo a mais por questão: o banco ordena por createdAt, então a ordem do arquivo se mantém.
+        const createdAt = new Date(now.getTime() + add.questions.length).toISOString()
+        const question: Question = { ...rest, id: newId(), subjectId: subject.id, topicId, createdAt }
         if (!topicId) delete question.topicId
         questions.push(question)
         add.questions.push(question)

@@ -165,7 +165,7 @@ O formato JSON atual ganha, dentro de cada matéria, a lista opcional `questoes`
 Regras:
 - `tipo`: `multipla` ou `aberta`. `dificuldade`: `facil`, `medio` ou `dificil` (aceita com ou sem acento e sem diferença de maiúsculas). `correta`: letra `A`–`E` dentro do número de alternativas.
 - Questão inválida (enunciado vazio, tipo ou dificuldade desconhecidos, alternativas fora de 2–5, `correta` fora da faixa, aberta sem `resposta`) é ignorada com aviso que diz a matéria e a posição.
-- `topico` que não existe na matéria (nem no banco, nem na lista `topicos` do mesmo arquivo): a questão entra sem tópico, com aviso. A questão não cria tópico; quem quer tópicos novos os põe em `topicos`, como hoje (decisão do autor, igual aos cartões, que também não criam tópico).
+- `topico` que não existe na matéria cria o tópico, exatamente como os cartões já fazem hoje no importador (`Builder.topic`). Correção feita ao escrever o plano: a versão anterior deste documento dizia que os cartões não criam tópico, o que estava errado.
 - Questão com o mesmo enunciado já existente na matéria (comparação normalizada, como nos cartões) é pulada e contada em `skipped`.
 - Trilha e matéria com o mesmo nome das existentes são reaproveitadas (comportamento atual), então um arquivo só com questões acrescenta ao que já existe.
 - O resumo antes de confirmar mostra também o número de questões novas.

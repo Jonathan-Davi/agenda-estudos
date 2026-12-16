@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { store } from './store'
-import type { Question } from './types'
+import type { Question, QuestionLog } from './types'
 import {
+  answerQuestion,
   createQuestion,
   createSubject,
   createTopic,
@@ -82,5 +83,26 @@ describe('repo de questões', () => {
     expect(q?.topicId).toBeUndefined()
     await deleteSubject(subjectId)
     expect(await store().list('questions')).toHaveLength(0)
+  })
+  it('answerQuestion grava o resultado e acumula um registro por tópico', async () => {
+    const { subjectId, topicId } = await setup()
+    const a = createQuestion({ subjectId, topicId, kind: 'open', difficulty: 'easy', statement: 'A', answer: 'a' })
+    const b = createQuestion({ subjectId, topicId, kind: 'open', difficulty: 'easy', statement: 'B', answer: 'b' })
+    const c = createQuestion({ subjectId, kind: 'open', difficulty: 'easy', statement: 'C', answer: 'c' })
+    const get = async (id: string) => (await store().get<Question>('questions', id))!
+    const log1 = answerQuestion(await get(a), true, undefined, '2026-12-16')
+    const log2 = answerQuestion(await get(b), false, log1, '2026-12-16')
+    expect(log2.id).toBe(log1.id)
+    expect(log2).toMatchObject({ total: 2, correct: 1 })
+    const logs = await store().list<QuestionLog>('questionLogs')
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toMatchObject({ subjectId, topicId, date: '2026-12-16', total: 2, correct: 1 })
+    expect((await get(a)).lastResult).toBe('correct')
+    expect((await get(b)).lastResult).toBe('wrong')
+    expect((await get(b)).lastAnsweredAt).toBeTruthy()
+    // Questão sem tópico: o registro não tem a chave topicId.
+    const semTopico = answerQuestion(await get(c), true, undefined, '2026-12-16')
+    const saved = (await store().list<QuestionLog>('questionLogs')).find((l) => l.id === semTopico.id)!
+    expect('topicId' in saved).toBe(false)
   })
 })

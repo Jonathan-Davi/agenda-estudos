@@ -94,6 +94,14 @@ Review        { id, topicId, dueDate, doneAt? }               // v2
 - [x] Conversa guardada só no aparelho (últimas 50 mensagens), apagada ao sair da conta
 - [ ] Questões de múltipla escolha criadas pela IA
 
+### Banco de questões
+- [x] Questões por tópico, de múltipla escolha (2 a 5 alternativas) ou abertas (autocorreção), com dificuldade fácil, médio ou difícil
+- [x] Criar, editar e apagar na aba Questões da matéria; banco agrupado por tópico com o último resultado
+- [x] Baterias com filtros (tópico, dificuldade, só as que errei, só as que nunca fiz) e quantidade; resumo com "Refazer as erradas"
+- [x] Cada resposta entra no aproveitamento (um registro por tópico por bateria)
+- [x] Importação pelo arquivo JSON (`questoes` dentro da matéria); questões entram no backup e saem com a matéria
+- [ ] Questões criadas pelo Assistente com IA
+
 ## Design
 
 - Mobile-first e responsivo: barra inferior no celular, lateral no desktop.

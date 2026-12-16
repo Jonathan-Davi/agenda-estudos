@@ -1,4 +1,5 @@
-import type { TrackType } from '@/db/types'
+import { normalizeQuestionInput, validateQuestion, type QuestionInput } from '@/db/repos/questions'
+import type { Difficulty, QuestionKind, TrackType } from '@/db/types'
 
 /**
  * Conteúdo de estudo vindo de um arquivo (CSV ou JSON): trilhas, matérias, tópicos e cartões.
@@ -9,12 +10,14 @@ export interface ImportedCard {
   back: string
   topic?: string
 }
+export type ImportedQuestion = Omit<QuestionInput, 'subjectId' | 'topicId'> & { topic?: string }
 export interface ImportedSubject {
   name: string
   color?: string
   weeklyGoalMinutes?: number
   topics: string[]
   cards: ImportedCard[]
+  questions: ImportedQuestion[]
 }
 export interface ImportedTrack {
   name: string
@@ -69,7 +72,7 @@ class Builder {
 
   subject(track: ImportedTrack, name: string) {
     let s = track.subjects.find((x) => normalize(x.name) === normalize(name))
-    if (!s) track.subjects.push((s = { name: name.trim(), topics: [], cards: [] }))
+    if (!s) track.subjects.push((s = { name: name.trim(), topics: [], cards: [], questions: [] }))
     return s
   }
 
@@ -79,6 +82,34 @@ class Builder {
 }
 
 // ---------- JSON ----------
+
+const KINDS: Record<string, QuestionKind> = { multipla: 'choice', aberta: 'open' }
+const DIFFICULTIES: Record<string, Difficulty> = { facil: 'easy', medio: 'medium', dificil: 'hard' }
+const LETTERS = ['a', 'b', 'c', 'd', 'e']
+
+/** Converte uma questão do arquivo; devolve o motivo (em português) se não der para aproveitar. */
+function parseQuestion(q: unknown): ImportedQuestion | string {
+  if (!isObj(q)) return 'formato inválido'
+  const kind = KINDS[normalize(str(q.tipo))]
+  const difficulty = DIFFICULTIES[normalize(str(q.dificuldade))]
+  const letter = normalize(str(q.correta))
+  const correctIndex = LETTERS.indexOf(letter)
+  if (!kind || !difficulty || (kind === 'choice' && (letter.length !== 1 || correctIndex < 0))) {
+    return 'tipo/dificuldade/correta inválidos'
+  }
+  const input: QuestionInput = {
+    subjectId: '',
+    kind,
+    difficulty,
+    statement: str(q.enunciado),
+    explanation: str(q.resolucao) || undefined,
+    ...(kind === 'choice' ? { options: arr(q.alternativas).map(str), correctIndex } : { answer: str(q.resposta) }),
+  }
+  const error = validateQuestion(input)
+  if (error) return error
+  const { subjectId: _s, topicId: _t, ...rest } = normalizeQuestionInput(input)
+  return { ...rest, topic: str(q.topico) || undefined }
+}
 
 type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -110,6 +141,12 @@ function parseJson(text: string): ParsedContent {
       const hours = Number(rawSubject.metaSemanalHoras)
       if (Number.isFinite(hours) && hours > 0) subject.weeklyGoalMinutes = Math.round(hours * 60)
       for (const t of arr(rawSubject.topicos)) if (str(t)) b.topic(subject, str(t))
+      arr(rawSubject.questoes).forEach((rawQuestion, qi) => {
+        const q = parseQuestion(rawQuestion)
+        if (typeof q === 'string') return b.warnings.push(`Questão ${qi + 1} de "${subject.name}": ${q}; ignorada.`)
+        if (q.topic) b.topic(subject, q.topic)
+        subject.questions.push(q)
+      })
       for (const c of arr(rawSubject.cartoes)) {
         if (!isObj(c) || !str(c.frente) || !str(c.verso)) {
           b.warnings.push(`Cartão sem "frente" ou "verso" em "${subject.name}"; ignorado.`)

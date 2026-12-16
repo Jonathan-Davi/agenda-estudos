@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { store } from '@/db/store'
-import type { Flashcard, Topic } from '@/db/types'
+import type { Flashcard, Question, Topic } from '@/db/types'
 import { createSubject, createTopic, createTrack } from '@/db/repos'
 import { ImportError, parseContentFile, parseCsv } from './contentFile'
 import { importContent } from './importContent'
@@ -65,6 +65,7 @@ describe('importContent', () => {
       existingSubjects: 1,
       newTopics: 4,
       newCards: 2,
+      newQuestions: 0,
       skipped: 1,
       subjectIds: expect.any(Array),
     })
@@ -96,7 +97,7 @@ describe('importContent', () => {
         {
           name: 'Faculdade',
           type: 'faculdade' as const,
-          subjects: [{ name: 'Cálculo', topics: ['Limites'], cards: [{ front: 'P?', back: 'R', topic: 'Limites' }] }],
+          subjects: [{ name: 'Cálculo', topics: ['Limites'], cards: [{ front: 'P?', back: 'R', topic: 'Limites' }], questions: [] }],
         },
       ],
       warnings: [],
@@ -107,5 +108,97 @@ describe('importContent', () => {
     const second = await importContent(content)
     expect(second).toMatchObject({ newSubjects: 0, existingSubjects: 1, newTopics: 0, newCards: 0 })
     expect(second.subjectIds).toEqual(first.subjectIds)
+  })
+})
+
+const QUESTOES_JSON = JSON.stringify({
+  trilhas: [
+    {
+      nome: 'Concurso TRT',
+      tipo: 'concurso',
+      materias: [
+        {
+          nome: 'Português',
+          questoes: [
+            {
+              tipo: 'multipla',
+              dificuldade: 'Médio',
+              topico: 'Crase',
+              enunciado: 'Qual usa crase?',
+              alternativas: ['Vou a pé', 'Vou à escola', 'Vou a ele'],
+              correta: 'B',
+              resolucao: 'Há artigo.',
+            },
+            { tipo: 'aberta', dificuldade: 'facil', enunciado: 'O que é crase?', resposta: 'Fusão de a + a.' },
+          ],
+        },
+      ],
+    },
+  ],
+})
+
+describe('questões no arquivo', () => {
+  it('lê questões de múltipla escolha e abertas', () => {
+    const { tracks, warnings } = parseContentFile('q.json', QUESTOES_JSON)
+    expect(warnings).toEqual([])
+    const s = tracks[0].subjects[0]
+    expect(s.topics).toEqual(['Crase'])
+    expect(s.questions).toHaveLength(2)
+    expect(s.questions[0]).toMatchObject({
+      kind: 'choice',
+      difficulty: 'medium',
+      correctIndex: 1,
+      topic: 'Crase',
+      explanation: 'Há artigo.',
+      options: ['Vou a pé', 'Vou à escola', 'Vou a ele'],
+    })
+    expect(s.questions[1]).toMatchObject({ kind: 'open', difficulty: 'easy', answer: 'Fusão de a + a.' })
+  })
+
+  it('avisa e ignora questões inválidas', () => {
+    const json = JSON.stringify({
+      trilhas: [
+        {
+          nome: 'T',
+          materias: [
+            {
+              nome: 'M',
+              questoes: [
+                { tipo: 'x', dificuldade: 'facil', enunciado: 'a', resposta: 'b' },
+                { tipo: 'aberta', dificuldade: '?', enunciado: 'a', resposta: 'b' },
+                { tipo: 'multipla', dificuldade: 'facil', enunciado: 'a', alternativas: ['1', '2', '3'], correta: 'E' },
+                { tipo: 'aberta', dificuldade: 'facil', enunciado: 'a' },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+    const { tracks, warnings } = parseContentFile('q.json', json)
+    expect(tracks[0].subjects[0].questions).toEqual([])
+    expect(warnings).toHaveLength(4)
+    expect(warnings[0]).toMatch(/^Questão 1 de "M": .*; ignorada\.$/)
+    expect(warnings[3]).toBe('Questão 4 de "M": Escreva a resposta.; ignorada.')
+  })
+
+  it('importa questões numa matéria existente e não duplica na segunda vez', async () => {
+    const trackId = await createTrack({ name: 'Concurso TRT', type: 'concurso', color: '#fff' })
+    const subjectId = await createSubject({ trackId, name: 'Português', color: '#E07A8B', weeklyGoalMinutes: 0 })
+    const content = parseContentFile('q.json', QUESTOES_JSON)
+
+    const first = await importContent(content)
+    expect(first.newQuestions).toBe(2)
+    const topics = await store().list<Topic>('topics', [['subjectId', '==', subjectId]])
+    const rows = await store().list<Question>('questions', [['subjectId', '==', subjectId]])
+    expect(rows).toHaveLength(2)
+    const choice = rows.find((q) => q.kind === 'choice')!
+    expect(choice.topicId).toBe(topics.find((t) => t.title === 'Crase')!.id)
+    expect(choice.lastResult).toBeUndefined()
+    expect(typeof choice.createdAt).toBe('string')
+
+    const second = await importContent(content)
+    expect(second.newQuestions).toBe(0)
+    expect(second.skipped).toBeGreaterThanOrEqual(2)
+    expect(await store().list('questions')).toHaveLength(2)
   })
 })

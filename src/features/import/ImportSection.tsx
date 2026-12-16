@@ -49,7 +49,7 @@ export function ImportSection({ busy, run }: ImportSectionProps) {
   }
 
   const s = preview?.summary
-  const nothingNew = s && s.newTracks + s.newSubjects + s.newTopics + s.newCards === 0
+  const nothingNew = s && s.newTracks + s.newSubjects + s.newTopics + s.newCards + s.newQuestions === 0
 
   return (
     <section id="importar" className="rounded-2xl border border-border bg-surface p-4">
@@ -97,6 +97,7 @@ export function ImportSection({ busy, run }: ImportSectionProps) {
                 )}
                 {s.newTopics > 0 && <li>{plural(s.newTopics, 'tópico', 'tópicos')}</li>}
                 {s.newCards > 0 && <li>{plural(s.newCards, 'cartão', 'cartões')} (para estudar a partir de hoje)</li>}
+                {s.newQuestions > 0 && <li>{plural(s.newQuestions, 'questão', 'questões')}</li>}
                 {s.skipped > 0 && (
                   <li className="text-muted">{plural(s.skipped, 'item repetido será pulado', 'itens repetidos serão pulados')}</li>
                 )}

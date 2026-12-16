@@ -24,6 +24,18 @@ export const JSON_TEMPLATE = JSON.stringify(
             metaSemanalHoras: 5,
             topicos: ['Crase', 'Concordância verbal'],
             cartoes: [{ frente: 'Crase antes de verbo?', verso: 'Nunca: "começou a estudar".', topico: 'Crase' }],
+            questoes: [
+              {
+                tipo: 'multipla',
+                dificuldade: 'medio',
+                topico: 'Crase',
+                enunciado: 'Em qual frase o acento grave está correto?',
+                alternativas: ['Vou à escola.', 'Vou à pé.', 'Ele chegou à ontem.'],
+                correta: 'A',
+                resolucao: 'Há fusão da preposição com o artigo: ir a + a escola.',
+              },
+              { tipo: 'aberta', dificuldade: 'facil', enunciado: 'Quando ocorre a crase?', resposta: 'Fusão da preposição "a" com o artigo "a".' },
+            ],
           },
         ],
       },

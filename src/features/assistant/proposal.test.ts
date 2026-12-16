@@ -15,7 +15,7 @@ describe('validateProposal', () => {
           {
             name: 'TRT',
             type: 'concurso',
-            subjects: [{ name: 'Português', topics: ['Crase'], cards: [{ front: 'P?', back: 'R', topic: 'Crase' }] }],
+            subjects: [{ name: 'Português', topics: ['Crase'], cards: [{ front: 'P?', back: 'R', topic: 'Crase' }], questions: [] }],
           },
         ],
         warnings: [],

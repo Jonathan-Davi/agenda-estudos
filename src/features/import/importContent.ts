@@ -1,6 +1,6 @@
 import { newId } from '@/db/ids'
 import { store, type WriteOp } from '@/db/store'
-import type { Flashcard, Subject, Topic, Track } from '@/db/types'
+import type { Flashcard, Question, Subject, Topic, Track } from '@/db/types'
 import { SUBJECT_COLORS, TRACK_COLORS } from '@/lib/colors'
 import { toISODate } from '@/lib/dates'
 import { normalize, type ParsedContent } from './contentFile'
@@ -12,7 +12,8 @@ export interface ImportSummary {
   existingSubjects: number
   newTopics: number
   newCards: number
-  /** Tópicos e cartões que já existiam (mesmo nome/pergunta) e foram pulados. */
+  newQuestions: number
+  /** Tópicos, cartões e questões que já existiam (mesmo nome/pergunta/enunciado) e foram pulados. */
   skipped: number
   /** Ids das matérias criadas ou reaproveitadas, na ordem do conteúdo (sem repetição). */
   subjectIds: string[]
@@ -24,7 +25,7 @@ export interface ImportSummary {
  * Com `dryRun`, só calcula o resumo para mostrar antes de confirmar. A gravação é um único `write`.
  */
 export async function importContent(content: ParsedContent, { dryRun = false } = {}): Promise<ImportSummary> {
-  const summary: ImportSummary = { newTracks: 0, newSubjects: 0, existingSubjects: 0, newTopics: 0, newCards: 0, skipped: 0, subjectIds: [] }
+  const summary: ImportSummary = { newTracks: 0, newSubjects: 0, existingSubjects: 0, newTopics: 0, newCards: 0, newQuestions: 0, skipped: 0, subjectIds: [] }
   const now = new Date()
   const tracks = await store().list<Track>('tracks')
   const subjects = await store().list<Subject>('subjects')
@@ -34,6 +35,7 @@ export async function importContent(content: ParsedContent, { dryRun = false } =
     subjects: [] as Subject[],
     topics: [] as Topic[],
     cards: [] as Flashcard[],
+    questions: [] as Question[],
   }
 
   for (const t of content.tracks) {
@@ -50,10 +52,12 @@ export async function importContent(content: ParsedContent, { dryRun = false } =
       let subject = inTrack.find((x) => normalize(x.name) === normalize(s.name))
       let topics: Topic[] = []
       let cards: Flashcard[] = []
+      let questions: Question[] = []
       if (subject) {
         summary.existingSubjects++
         topics = await store().list<Topic>('topics', [['subjectId', '==', subject.id]])
         cards = await store().list<Flashcard>('flashcards', [['subjectId', '==', subject.id]])
+        questions = await store().list<Question>('questions', [['subjectId', '==', subject.id]])
       } else {
         // Cor: a primeira da paleta que ainda não está em uso na trilha.
         const used = new Set(inTrack.map((x) => x.color))
@@ -101,17 +105,32 @@ export async function importContent(content: ParsedContent, { dryRun = false } =
         add.cards.push(card)
         summary.newCards++
       }
+
+      for (const q of s.questions) {
+        if (questions.some((x) => normalize(x.statement) === normalize(q.statement))) {
+          summary.skipped++
+          continue
+        }
+        const { topic, ...rest } = q
+        const topicId = topic ? topics.find((x) => normalize(x.title) === normalize(topic))?.id : undefined
+        const question: Question = { ...rest, id: newId(), subjectId: subject.id, topicId, createdAt: now.toISOString() }
+        if (!topicId) delete question.topicId
+        questions.push(question)
+        add.questions.push(question)
+        summary.newQuestions++
+      }
     }
   }
 
   if (!dryRun) {
     const ops: WriteOp[] = []
-    const set = (table: 'tracks' | 'subjects' | 'topics' | 'flashcards', rows: { id: string }[]) =>
+    const set = (table: 'tracks' | 'subjects' | 'topics' | 'flashcards' | 'questions', rows: { id: string }[]) =>
       rows.forEach((value) => ops.push({ type: 'set', table, value: value as { id: string } & Record<string, unknown> }))
     set('tracks', add.tracks)
     set('subjects', add.subjects)
     set('topics', add.topics)
     set('flashcards', add.cards)
+    set('questions', add.questions)
     if (ops.length) store().write(ops)
   }
   return summary

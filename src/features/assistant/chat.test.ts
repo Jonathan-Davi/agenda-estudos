@@ -109,13 +109,13 @@ describe('mensagens do chat', () => {
 describe('resumo da proposta', () => {
   it('monta o texto só com o que importa', () => {
     expect(
-      summaryText({ newTracks: 1, newSubjects: 2, existingSubjects: 1, newTopics: 42, newCards: 20, skipped: 5, subjectIds: [] }),
+      summaryText({ newTracks: 1, newSubjects: 2, existingSubjects: 1, newTopics: 42, newCards: 20, newQuestions: 0, skipped: 5, subjectIds: [] }),
     ).toBe('1 trilha nova · 3 matérias · 42 tópicos · 20 cartões · 5 repetidos serão pulados')
     expect(
-      summaryText({ newTracks: 0, newSubjects: 0, existingSubjects: 1, newTopics: 0, newCards: 1, skipped: 1, subjectIds: [] }),
+      summaryText({ newTracks: 0, newSubjects: 0, existingSubjects: 1, newTopics: 0, newCards: 1, newQuestions: 0, skipped: 1, subjectIds: [] }),
     ).toBe('1 matéria · 1 cartão · 1 repetido será pulado')
     expect(
-      summaryText({ newTracks: 0, newSubjects: 0, existingSubjects: 1, newTopics: 0, newCards: 0, skipped: 3, subjectIds: [] }),
+      summaryText({ newTracks: 0, newSubjects: 0, existingSubjects: 1, newTopics: 0, newCards: 0, newQuestions: 0, skipped: 3, subjectIds: [] }),
     ).toBe('Nada novo: tudo já existe no app.')
   })
 })

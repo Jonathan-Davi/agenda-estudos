@@ -72,7 +72,7 @@ function parse(raw: unknown): ParsedContent {
         const topic = str(c.topic)
         cards.push(topic ? { front, back, topic } : { front, back })
       }
-      return { name: subjectName, topics, cards }
+      return { name: subjectName, topics, cards, questions: [] }
     })
     return { name, type: t.type, subjects }
   })

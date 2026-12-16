@@ -12,7 +12,7 @@ import { percent } from '@/lib/format'
 import { summarize, type BatteryAnswer } from './battery'
 import { DIFFICULTY_LABEL } from './labels'
 
-/** Resolve uma bateria, uma questão por vez. Os ids vêm da navegação; recarregar a página volta para a matéria. */
+/** Resolve uma bateria, uma questão por vez. Os ids vêm da navegação (history.state): sem eles volta para a matéria; recarregar com eles reinicia a bateria. */
 export function SolvePage() {
   const { id } = useParams()
   const location = useLocation()
@@ -53,10 +53,10 @@ function Solve({ subjectId, ids, questions, topicTitle }: SolveProps) {
   while (at < ids.length && !byId.has(ids[at])) at++
   const current = at < ids.length ? byId.get(ids[at]) : undefined
   const existing = ids.filter((i) => byId.has(i))
-  const k = answers.length + 1
   const backTo = `/materias/${subjectId}?aba=questoes`
 
   function record(q: Question, correct: boolean) {
+    if (result !== null) return // já respondida: evita registro duplo
     const key = q.topicId ?? ''
     const log = answerQuestion(q, correct, logs.current.get(key), todayISO)
     logs.current.set(key, log)
@@ -140,7 +140,7 @@ function Solve({ subjectId, ids, questions, topicTitle }: SolveProps) {
           {[topic, DIFFICULTY_LABEL[current.difficulty]].filter(Boolean).join(' · ')}
         </p>
         <span className="shrink-0 text-[13px] text-muted tabular-nums">
-          {Math.min(k, existing.length)}/{existing.length}
+          {Math.min(answered ? answers.length : answers.length + 1, existing.length)}/{existing.length}
         </span>
         <Button onClick={() => setFinished(true)}>Encerrar</Button>
       </div>

@@ -6,7 +6,7 @@ import { ChevronLeft, Pencil, Plus } from 'lucide-react'
 import { Segmented } from '@/components/ui/Segmented'
 import { PageLoading } from '@/components/ui/PageLoading'
 import { buttonClass } from '@/components/ui/Button'
-import { useQuestionLogs, useSubject, useSubjectSessions, useTopics, useTrack } from '@/db/hooks'
+import { useQuestionLogs, useQuestions, useSubject, useSubjectSessions, useTopics, useTrack } from '@/db/hooks'
 import { formatMinutes, percent } from '@/lib/format'
 import type { StudySession } from '@/db/types'
 import { QuestionsPanel } from '@/features/questions/QuestionsPanel'
@@ -25,12 +25,16 @@ export function SubjectDetailPage() {
   const track = useTrack(subject?.trackId)
   const topics = useTopics(id)
   const logs = useQuestionLogs(id)
+  const bank = useQuestions(id)
   const sessions = useSubjectSessions(id)
   // ?aba=cartoes abre direto na aba de cartões (ao voltar do estudo).
   const [params] = useSearchParams()
-  const [tab, setTab] = useState<Tab>(params.get('aba') === 'cartoes' ? 'cards' : 'topics')
+  const aba = params.get('aba')
+  const [tab, setTab] = useState<Tab>(aba === 'cartoes' ? 'cards' : aba === 'questoes' ? 'questions' : 'topics')
   const [editing, setEditing] = useState(false)
   const [loggingQuestions, setLoggingQuestions] = useState(false)
+  // Bateria de questões; o diálogo é renderizado na próxima tarefa (ver marcador abaixo).
+  const [solving, setSolving] = useState(false)
 
   if (subject === undefined) return <PageLoading />
   if (subject === null) {
@@ -109,7 +113,14 @@ export function SubjectDetailPage() {
 
       {tab === 'topics' && topics && <TopicList subjectId={subject.id} color={subject.color} topics={topics} />}
       {tab === 'questions' && (
-        <QuestionsPanel logs={logs ?? []} topics={topics ?? []} onRegister={() => setLoggingQuestions(true)} />
+        <QuestionsPanel
+          logs={logs ?? []}
+          topics={topics ?? []}
+          questions={bank ?? []}
+          subjectId={subject.id}
+          onRegister={() => setLoggingQuestions(true)}
+          onSolve={() => setSolving(true)}
+        />
       )}
       {tab === 'cards' && <FlashcardsPanel subjectId={subject.id} topics={topics ?? []} />}
       {tab === 'sessions' && <SessionHistory sessions={sessions ?? []} />}
@@ -120,6 +131,8 @@ export function SubjectDetailPage() {
         onClose={() => setEditing(false)}
         onDeleted={() => navigate('/materias', { replace: true })}
       />
+      {/* TODO(próxima tarefa): renderizar o diálogo da bateria quando `solving` for true. */}
+      {solving && null}
       <QuestionLogDialog open={loggingQuestions} subjectId={subject.id} onClose={() => setLoggingQuestions(false)} />
     </>
   )

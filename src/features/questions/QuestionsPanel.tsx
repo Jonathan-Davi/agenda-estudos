@@ -1,18 +1,26 @@
-import { Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Play, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { deleteQuestionLog } from '@/db/repos'
-import type { QuestionLog, Topic } from '@/db/types'
+import type { Question, QuestionLog, Topic } from '@/db/types'
 import { formatShortDate, percent } from '@/lib/format'
 import { accuracyByTopic } from './questionStats'
+import { QuestionBank } from './QuestionBank'
+import { QuestionDialog } from './QuestionDialog'
 
 interface QuestionsPanelProps {
   logs: QuestionLog[]
   topics: Topic[]
+  questions: Question[]
+  subjectId: string
   onRegister: () => void
+  /** Abre a bateria de questões. */
+  onSolve: () => void
 }
 
 /** Aba Questões da matéria: aproveitamento por tópico e histórico de registros. */
-export function QuestionsPanel({ logs, topics, onRegister }: QuestionsPanelProps) {
+export function QuestionsPanel({ logs, topics, questions, subjectId, onRegister, onSolve }: QuestionsPanelProps) {
+  const [creating, setCreating] = useState(false)
   const topicTitle = new Map(topics.map((t) => [t.id, t.title]))
   const byTopic = accuracyByTopic(logs)
   const history = [...logs].sort((a, b) => b.date.localeCompare(a.date))
@@ -24,7 +32,16 @@ export function QuestionsPanel({ logs, topics, onRegister }: QuestionsPanelProps
 
   return (
     <div className="flex flex-col gap-5">
-      <Button variant="primary" onClick={onRegister} className="self-start">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={onSolve} disabled={questions.length === 0}>
+          <Play size={16} aria-hidden="true" /> Resolver questões
+        </Button>
+        <Button onClick={() => setCreating(true)}>
+          <Plus size={16} aria-hidden="true" /> Nova questão
+        </Button>
+      </div>
+
+      <Button onClick={onRegister} className="self-start">
         <Plus size={16} aria-hidden="true" /> Registrar questões
       </Button>
 
@@ -84,6 +101,9 @@ export function QuestionsPanel({ logs, topics, onRegister }: QuestionsPanelProps
           </section>
         </>
       )}
+
+      <QuestionBank subjectId={subjectId} questions={questions} topics={topics} />
+      <QuestionDialog open={creating} subjectId={subjectId} topics={topics} onClose={() => setCreating(false)} />
     </div>
   )
 }
